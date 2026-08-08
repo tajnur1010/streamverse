@@ -14,14 +14,17 @@ import {
   Subtitles,
   Loader2,
 } from 'lucide-react';
-import { formatTime, cx } from '../../utils/format.js';
+import { formatTime, cx, resolveVideoSource } from '../../utils/format.js';
 import { PLAYBACK_SPEEDS } from '../../utils/constants.js';
 
 /**
  * A full-featured custom HTML5 video player.
  *
  * Props:
- *   src           - MP4 or HLS (.m3u8) URL. HLS falls back to hls.js via CDN.
+ *   src           - MP4/WebM, HLS (.m3u8), or a YouTube/Vimeo page URL. The
+ *                   source type is auto-detected via resolveVideoSource().
+ *                   YouTube/Vimeo render an embedded iframe player; direct files
+ *                   and HLS use the full custom controls below.
  *   poster        - poster image
  *   startAt       - seconds to auto-resume from
  *   subtitles     - [{ label, srclang, src }]  (WebVTT tracks)
@@ -31,6 +34,53 @@ import { PLAYBACK_SPEEDS } from '../../utils/constants.js';
  *   title         - overlay title
  */
 export default function VideoPlayer({
+  src,
+  poster,
+  startAt = 0,
+  subtitles = [],
+  onProgress,
+  onEnded,
+  onNext,
+  title,
+}) {
+  const source = resolveVideoSource(src);
+
+  // YouTube / Vimeo can't use our custom <video> controls — embed their player.
+  if (source.kind === 'youtube' || source.kind === 'vimeo') {
+    return <EmbedPlayer embed={source.embed} title={title} />;
+  }
+
+  return (
+    <NativeVideoPlayer
+      src={source.src}
+      poster={poster}
+      startAt={startAt}
+      subtitles={subtitles}
+      onProgress={onProgress}
+      onEnded={onEnded}
+      onNext={onNext}
+      title={title}
+    />
+  );
+}
+
+/** Embedded iframe player for YouTube / Vimeo links. */
+function EmbedPlayer({ embed, title }) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+      <iframe
+        src={embed}
+        title={title || 'Video player'}
+        className="absolute inset-0 h-full w-full"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allowFullScreen
+      />
+    </div>
+  );
+}
+
+/** The custom HTML5 player for direct files (MP4/WebM) and HLS (.m3u8). */
+function NativeVideoPlayer({
   src,
   poster,
   startAt = 0,

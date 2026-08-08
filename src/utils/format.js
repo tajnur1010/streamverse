@@ -103,3 +103,38 @@ export function openDownload(url, filename = 'video') {
   window.open(url, '_blank', 'noopener,noreferrer');
   return true;
 }
+
+/**
+ * Inspect a video URL and describe how it should be played, so one "Video URL"
+ * field accepts many kinds of *legal* sources:
+ *   { kind: 'file'    , src }        -> native <video> (MP4/WebM/MKV/MOV, or unknown direct URLs)
+ *   { kind: 'hls'     , src }        -> <video> + hls.js for .m3u8 streams
+ *   { kind: 'youtube' , embed }      -> YouTube <iframe> player
+ *   { kind: 'vimeo'   , embed }      -> Vimeo <iframe> player
+ *   { kind: 'none'    }              -> nothing set
+ */
+export function resolveVideoSource(url) {
+  if (!url || !url.trim()) return { kind: 'none' };
+  const raw = url.trim();
+
+  // ── YouTube (watch, youtu.be, embed, shorts) ──
+  const yt =
+    raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+  if (yt) {
+    return { kind: 'youtube', embed: `https://www.youtube.com/embed/${yt[1]}` };
+  }
+
+  // ── Vimeo (vimeo.com/123456789 or player.vimeo.com/video/123456789) ──
+  const vm = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (vm) {
+    return { kind: 'vimeo', embed: `https://player.vimeo.com/video/${vm[1]}` };
+  }
+
+  // ── HLS stream ──
+  if (/\.m3u8(\?.*)?$/i.test(raw) || raw.toLowerCase().includes('.m3u8')) {
+    return { kind: 'hls', src: raw };
+  }
+
+  // ── Everything else: treat as a direct file for the native player ──
+  return { kind: 'file', src: raw };
+}

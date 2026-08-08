@@ -154,11 +154,11 @@ export default function SeasonEditor({ value = [], onChange }) {
                           className="input resize-y"
                         />
                       </Mini>
-                      <Mini label="Video URL (MP4/HLS)" full>
+                      <Mini label="Video URL (MP4 / HLS / YouTube / Vimeo)" full>
                         <input
                           value={ep.videoUrl}
                           onChange={(e) => updateEpisode(sIdx, eIdx, 'videoUrl', e.target.value)}
-                          placeholder="https://…/episode.mp4"
+                          placeholder="https://…/episode.mp4  •  .m3u8  •  youtube.com/…  •  vimeo.com/…"
                           className="input"
                         />
                       </Mini>

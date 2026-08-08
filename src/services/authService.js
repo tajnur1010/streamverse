@@ -24,6 +24,34 @@ function normalizeSupabaseUser(user) {
   };
 }
 
+/**
+ * Look up the authoritative role from the public.profiles table and merge it in.
+ * This lets an admin be promoted with a simple SQL update on `profiles`
+ * (the app used to only read role from auth user_metadata, which SQL on the
+ * profiles table doesn't touch). Falls back to the metadata role on any error.
+ */
+async function withProfileRole(baseUser) {
+  if (!baseUser) return null;
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('role, name, avatar')
+      .eq('id', baseUser.id)
+      .maybeSingle();
+    if (data) {
+      return {
+        ...baseUser,
+        role: data.role || baseUser.role,
+        name: baseUser.name || data.name,
+        avatar: baseUser.avatar || data.avatar,
+      };
+    }
+  } catch {
+    // ignore — keep base user
+  }
+  return baseUser;
+}
+
 function publicUser(u) {
   if (!u) return null;
   // Never expose the demo password field to the app layer.
@@ -34,7 +62,7 @@ function publicUser(u) {
 export async function getCurrentUser() {
   if (isSupabaseConfigured) {
     const { data } = await supabase.auth.getUser();
-    return normalizeSupabaseUser(data?.user);
+    return withProfileRole(normalizeSupabaseUser(data?.user));
   }
   const session = store.getSession();
   if (!session) return null;
@@ -76,7 +104,7 @@ export async function login({ email, password }) {
   if (isSupabaseConfigured) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message);
-    return normalizeSupabaseUser(data.user);
+    return withProfileRole(normalizeSupabaseUser(data.user));
   }
 
   await delay();
@@ -100,7 +128,13 @@ export async function logout() {
 export function onAuthChange(callback) {
   if (isSupabaseConfigured) {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      callback(normalizeSupabaseUser(session?.user));
+      const base = normalizeSupabaseUser(session?.user);
+      if (!base) {
+        callback(null);
+        return;
+      }
+      // Enrich with the profiles.role before handing the user to the app.
+      withProfileRole(base).then(callback).catch(() => callback(base));
     });
     return () => data.subscription.unsubscribe();
   }

@@ -1,0 +1,150 @@
+-- ============================================================================
+-- StreamVerse — Supabase schema
+-- ----------------------------------------------------------------------------
+-- Run this in the Supabase SQL Editor (Project → SQL → New query).
+-- It creates the tables, Row-Level-Security policies, and a trigger that
+-- mirrors each new auth user into a public `profiles` row.
+--
+-- After running it you can optionally load the seed catalog with
+-- supabase/seed.sql (generated from src/data/seed.js — see README).
+-- ============================================================================
+
+-- Needed for gen_random_uuid()
+create extension if not exists "pgcrypto";
+
+-- ── PROFILES ────────────────────────────────────────────────────────────────
+-- Public-safe mirror of auth.users so the app (and admin panel) can read basic
+-- user info under RLS without the service_role key.
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  email       text,
+  name        text,
+  role        text not null default 'user' check (role in ('user','admin')),
+  avatar      text,
+  created_at  timestamptz not null default now()
+);
+
+-- Auto-create a profile whenever a new auth user signs up.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, name, role, avatar)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'name', split_part(new.email,'@',1)),
+    coalesce(new.raw_user_meta_data->>'role', 'user'),
+    coalesce(
+      new.raw_user_meta_data->>'avatar',
+      'https://i.pravatar.cc/150?u=' || new.email
+    )
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Helper: is the calling user an admin?
+create or replace function public.is_admin()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin'
+  );
+$$;
+
+-- ── CONTENT (movies + series in one table, discriminated by `type`) ──────────
+create table if not exists public.content (
+  id           text primary key,
+  type         text not null check (type in ('movie','series')),
+  title        text not null,
+  tagline      text,
+  description  text,
+  genres       text[] not null default '{}',
+  year         int,
+  runtime      int,
+  language     text,
+  rating       numeric(3,1),
+  quality      text,
+  maturity     text,
+  poster_url   text,
+  backdrop_url text,
+  trailer_url  text,
+  video_url    text,
+  "cast"       jsonb default '[]'::jsonb,
+  seasons      jsonb,                 -- series only: [{ season, episodes:[...] }]
+  trending     boolean default false,
+  featured     boolean default false,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists content_type_idx on public.content(type);
+create index if not exists content_genres_idx on public.content using gin(genres);
+create index if not exists content_title_idx on public.content using gin (to_tsvector('simple', title));
+
+-- ── FAVORITES / WATCHLIST ────────────────────────────────────────────────────
+create table if not exists public.favorites (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  content_id  text not null references public.content(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, content_id)
+);
+
+-- ── WATCH HISTORY / CONTINUE WATCHING ────────────────────────────────────────
+create table if not exists public.watch_history (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  content_id  text not null references public.content(id) on delete cascade,
+  episode_id  text,
+  position    int not null default 0,   -- seconds watched
+  duration    int not null default 0,   -- total seconds
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, content_id)
+);
+
+-- ============================================================================
+-- ROW LEVEL SECURITY
+-- ============================================================================
+alter table public.profiles      enable row level security;
+alter table public.content       enable row level security;
+alter table public.favorites     enable row level security;
+alter table public.watch_history enable row level security;
+
+-- profiles: anyone authenticated can read basic profiles; users edit only their
+-- own row; admins can do anything.
+drop policy if exists "profiles read"   on public.profiles;
+drop policy if exists "profiles self"    on public.profiles;
+drop policy if exists "profiles admin"   on public.profiles;
+create policy "profiles read"  on public.profiles for select using (auth.role() = 'authenticated');
+create policy "profiles self"  on public.profiles for update using (auth.uid() = id);
+create policy "profiles admin" on public.profiles for all    using (public.is_admin()) with check (public.is_admin());
+
+-- content: readable by everyone (public catalog); writable only by admins.
+drop policy if exists "content read"  on public.content;
+drop policy if exists "content admin" on public.content;
+create policy "content read"  on public.content for select using (true);
+create policy "content admin" on public.content for all using (public.is_admin()) with check (public.is_admin());
+
+-- favorites: each user manages only their own rows.
+drop policy if exists "favorites own" on public.favorites;
+create policy "favorites own" on public.favorites for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- watch_history: each user manages only their own rows.
+drop policy if exists "history own" on public.watch_history;
+create policy "history own" on public.watch_history for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ============================================================================
+-- To promote your account to admin after signing up, run:
+--   update public.profiles set role = 'admin' where email = 'you@example.com';
+-- ============================================================================

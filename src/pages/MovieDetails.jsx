@@ -14,7 +14,7 @@ import MovieRow from '../components/movie/MovieRow.jsx';
 import { PageSpinner } from '../components/ui/Spinner.jsx';
 import ErrorState from '../components/ui/ErrorState.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { formatRuntime, formatDate, cx, openDownload, slugifyFilename } from '../utils/format.js';
+import { formatRuntime, formatDate, cx, openDownload, slugifyFilename, resolveVideoSource } from '../utils/format.js';
 import { genreName, languageName } from '../utils/constants.js';
 
 export default function MovieDetails() {
@@ -336,15 +336,25 @@ export default function MovieDetails() {
       {/* Trailer modal */}
       <Modal open={trailerOpen} onClose={() => setTrailerOpen(false)} title={`${item.title} — Trailer`} size="xl">
         <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-          {trailerOpen && (
-            <iframe
-              src={item.trailerUrl}
-              title="Trailer"
-              className="h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          )}
+          {trailerOpen && (() => {
+            const t = resolveVideoSource(item.trailerUrl);
+            if (t.kind === 'youtube' || t.kind === 'vimeo') {
+              return (
+                <iframe
+                  src={t.embed}
+                  title="Trailer"
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              );
+            }
+            // Direct file (MP4/WebM) — play in a native video element.
+            return (
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <video src={t.src || item.trailerUrl} controls autoPlay className="h-full w-full bg-black" />
+            );
+          })()}
         </div>
       </Modal>
     </div>

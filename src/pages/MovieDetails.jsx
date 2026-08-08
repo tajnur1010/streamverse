@@ -14,7 +14,7 @@ import MovieRow from '../components/movie/MovieRow.jsx';
 import { PageSpinner } from '../components/ui/Spinner.jsx';
 import ErrorState from '../components/ui/ErrorState.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
-import { formatRuntime, formatDate, cx, isDownloadable, downloadFile, slugifyFilename } from '../utils/format.js';
+import { formatRuntime, formatDate, cx, openDownload, slugifyFilename } from '../utils/format.js';
 import { genreName, languageName } from '../utils/constants.js';
 
 export default function MovieDetails() {
@@ -189,10 +189,10 @@ export default function MovieDetails() {
                 {saved ? 'In Watchlist' : 'Add to Watchlist'}
               </button>
 
-              {!isSeries && isDownloadable(item.videoUrl) && (
+              {!isSeries && item.downloadUrl && (
                 <button
                   onClick={() =>
-                    downloadFile(item.videoUrl, `${slugifyFilename(item.title)}.mp4`)
+                    openDownload(item.downloadUrl, `${slugifyFilename(item.title)}.mp4`)
                   }
                   className="inline-flex items-center gap-2 rounded-lg border border-surface-500 px-5 py-3 text-sm font-semibold text-white transition hover:border-white"
                 >
@@ -288,14 +288,14 @@ export default function MovieDetails() {
                     <p className="mt-1 line-clamp-2 text-sm text-slate-400">{ep.description}</p>
                     <div className="mt-1 flex items-center gap-3">
                       <p className="text-xs text-slate-500">{formatRuntime(ep.runtime)}</p>
-                      {isDownloadable(ep.videoUrl) && (
+                      {(ep.downloadUrl || ep.videoUrl) && (
                         <span
                           role="button"
                           tabIndex={0}
                           onClick={(e) => {
                             e.stopPropagation();
-                            downloadFile(
-                              ep.videoUrl,
+                            openDownload(
+                              ep.downloadUrl || ep.videoUrl,
                               `${slugifyFilename(item.title)}-s${seasons[activeSeason].season}e${ep.episode}.mp4`
                             );
                           }}
@@ -303,8 +303,8 @@ export default function MovieDetails() {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               e.stopPropagation();
-                              downloadFile(
-                                ep.videoUrl,
+                              openDownload(
+                                ep.downloadUrl || ep.videoUrl,
                                 `${slugifyFilename(item.title)}-s${seasons[activeSeason].season}e${ep.episode}.mp4`
                               );
                             }

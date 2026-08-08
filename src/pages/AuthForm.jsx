@@ -10,7 +10,7 @@ import { useToast } from '../context/ToastContext.jsx';
  */
 export default function AuthForm({ mode = 'login' }) {
   const isRegister = mode === 'register';
-  const { login, register, demoMode } = useAuth();
+  const { login, register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,15 +51,6 @@ export default function AuthForm({ mode = 'login' }) {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemo = (kind) => {
-    setForm({
-      name: '',
-      email: kind === 'admin' ? 'admin@streamverse.test' : 'demo@streamverse.test',
-      password: kind === 'admin' ? 'admin123' : 'demo123',
-      confirm: '',
-    });
   };
 
   return (
@@ -160,26 +151,6 @@ export default function AuthForm({ mode = 'login' }) {
               {isRegister ? 'Create account' : 'Sign in'}
             </button>
           </form>
-
-          {demoMode && !isRegister && (
-            <div className="mt-4 rounded-lg border border-surface-700 bg-surface-900/60 p-3">
-              <p className="mb-2 text-xs text-slate-400">Demo accounts — click to fill:</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => fillDemo('admin')}
-                  className="flex-1 rounded-md border border-surface-600 py-1.5 text-xs font-medium text-slate-200 transition hover:border-brand-400 hover:text-brand-300"
-                >
-                  Admin
-                </button>
-                <button
-                  onClick={() => fillDemo('user')}
-                  className="flex-1 rounded-md border border-surface-600 py-1.5 text-xs font-medium text-slate-200 transition hover:border-brand-400 hover:text-brand-300"
-                >
-                  Viewer
-                </button>
-              </div>
-            </div>
-          )}
 
           <p className="mt-6 text-center text-sm text-slate-400">
             {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}

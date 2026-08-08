@@ -18,7 +18,7 @@ export default function AdminRoute({ children }) {
         <EmptyState
           icon={ShieldAlert}
           title="Admins only"
-          message="Your account doesn't have permission to view the dashboard. In demo mode, sign in as admin@streamverse.test / admin123."
+          message="Your account doesn't have permission to view the dashboard. Please sign in with an administrator account."
           action={<ButtonLink to="/">Back to home</ButtonLink>}
         />
       </div>

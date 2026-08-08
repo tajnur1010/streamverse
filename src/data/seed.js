@@ -42,7 +42,7 @@ const CAST = [
   { name: 'Kenji Watanabe', role: 'Sato', photo: 'https://i.pravatar.cc/150?img=15' },
 ];
 
-export const SEED_MOVIES = [
+const RAW_MOVIES = [
   {
     id: 'mv_orbital',
     type: 'movie',
@@ -320,6 +320,12 @@ export const SEED_MOVIES = [
     createdAt: '2025-04-11T10:00:00Z',
   },
 ];
+
+// In the demo, each movie is directly downloadable via its royalty-free sample
+// MP4. Admins replace `downloadUrl` in the admin panel with their own external
+// link (Google Drive, Dropbox, or a direct file URL) — files are never uploaded
+// to Supabase. An explicit `downloadUrl` on a movie always wins over this default.
+export const SEED_MOVIES = RAW_MOVIES.map((m) => ({ downloadUrl: m.videoUrl, ...m }));
 
 export const SEED_SERIES = [
   {

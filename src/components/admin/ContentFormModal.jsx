@@ -24,6 +24,7 @@ const BLANK = {
   backdropUrl: '',
   trailerUrl: '',
   videoUrl: '',
+  downloadUrl: '',
   cast: [],
   seasons: [],
   trending: false,
@@ -223,6 +224,16 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
             </Field>
           )}
         </div>
+
+        {/* Download URL — external link visitors are redirected to (no upload to Supabase) */}
+        <Field label="Download URL (Google Drive, Dropbox, or direct link — optional)">
+          <input value={form.downloadUrl} onChange={(e) => set('downloadUrl', e.target.value)}
+            placeholder="https://drive.google.com/…  or  https://…/movie.mp4" className="input" />
+          <span className="mt-1 block text-xs text-slate-500">
+            Leave blank to hide the Download button. Files are never uploaded here — visitors are
+            sent to this external link.
+          </span>
+        </Field>
         {/* Cast */}
         <div>
           <div className="mb-2 flex items-center justify-between">

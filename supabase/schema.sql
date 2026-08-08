@@ -81,12 +81,16 @@ create table if not exists public.content (
   backdrop_url text,
   trailer_url  text,
   video_url    text,
+  download_url text,                  -- external download link (Drive/Dropbox/direct)
   "cast"       jsonb default '[]'::jsonb,
   seasons      jsonb,                 -- series only: [{ season, episodes:[...] }]
   trending     boolean default false,
   featured     boolean default false,
   created_at   timestamptz not null default now()
 );
+
+-- Safe migration for projects created before download_url was added.
+alter table public.content add column if not exists download_url text;
 
 create index if not exists content_type_idx on public.content(type);
 create index if not exists content_genres_idx on public.content using gin(genres);

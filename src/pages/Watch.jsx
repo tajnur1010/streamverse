@@ -11,7 +11,7 @@ import ErrorState from '../components/ui/ErrorState.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import RatingStars from '../components/ui/RatingStars.jsx';
-import { formatRuntime, cx, isDownloadable, downloadFile, slugifyFilename } from '../utils/format.js';
+import { formatRuntime, cx, openDownload, slugifyFilename } from '../utils/format.js';
 import { genreName } from '../utils/constants.js';
 
 /**
@@ -87,6 +87,15 @@ export default function Watch() {
   const nextEpisode = currentIndex >= 0 ? episodes[currentIndex + 1] : null;
 
   const videoSrc = item?.type === 'series' ? currentEpisode?.videoUrl : item?.videoUrl;
+  // External download link (admin-provided). Series fall back to the episode's own link.
+  const downloadTarget =
+    item?.type === 'series'
+      ? currentEpisode?.downloadUrl || currentEpisode?.videoUrl
+      : item?.downloadUrl;
+  const downloadName =
+    item?.type === 'series' && currentEpisode
+      ? `${slugifyFilename(item?.title || 'video')}-s${currentEpisode.season}e${currentEpisode.episode}.mp4`
+      : `${slugifyFilename(item?.title || 'video')}.mp4`;
   const playerTitle =
     item?.type === 'series' && currentEpisode
       ? `${item.title} — S${currentEpisode.season}:E${currentEpisode.episode} · ${currentEpisode.title}`
@@ -221,16 +230,9 @@ export default function Watch() {
                     {saved ? 'Saved' : 'Watchlist'}
                   </button>
 
-                  {isDownloadable(videoSrc) && (
+                  {downloadTarget && (
                     <button
-                      onClick={() =>
-                        downloadFile(
-                          videoSrc,
-                          item.type === 'series' && currentEpisode
-                            ? `${slugifyFilename(item.title)}-s${currentEpisode.season}e${currentEpisode.episode}.mp4`
-                            : `${slugifyFilename(item.title)}.mp4`
-                        )
-                      }
+                      onClick={() => openDownload(downloadTarget, downloadName)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-surface-500 px-4 py-2 text-sm font-medium text-white transition hover:border-white"
                     >
                       <Download size={16} /> Download

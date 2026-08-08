@@ -89,3 +89,17 @@ export function slugifyFilename(title = 'video') {
       .replace(/\s+/g, '-') || 'video'
   );
 }
+
+/**
+ * Send the visitor to an admin-provided external download link (Google Drive,
+ * Dropbox, a direct MP4, etc.). Direct media files are downloaded via an anchor
+ * with the `download` attribute and a nice filename; everything else opens in a
+ * new tab (Drive/Dropbox render their own download page). Returns false if no
+ * URL was provided.
+ */
+export function openDownload(url, filename = 'video') {
+  if (!url) return false;
+  if (isDownloadable(url)) return downloadFile(url, filename);
+  window.open(url, '_blank', 'noopener,noreferrer');
+  return true;
+}

@@ -45,8 +45,10 @@ export default function VideoPlayer({
 }) {
   const source = resolveVideoSource(src);
 
-  // YouTube / Vimeo can't use our custom <video> controls — embed their player.
-  if (source.kind === 'youtube' || source.kind === 'vimeo') {
+  // Hosted players (YouTube, Vimeo, Google Drive, MEGA) can't use our custom
+  // <video> controls — render the host's own player in an iframe. Any source
+  // that resolves to an `embed` URL is shown this way.
+  if (source.embed) {
     return <EmbedPlayer embed={source.embed} title={title} />;
   }
 

@@ -338,7 +338,7 @@ export default function MovieDetails() {
         <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
           {trailerOpen && (() => {
             const t = resolveVideoSource(item.trailerUrl);
-            if (t.kind === 'youtube' || t.kind === 'vimeo') {
+            if (t.embed) {
               return (
                 <iframe
                   src={t.embed}

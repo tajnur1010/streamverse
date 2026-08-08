@@ -231,12 +231,12 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
               placeholder="youtube.com/watch?v=…  •  youtu.be/…  •  vimeo.com/…  •  https://…/trailer.mp4" className="input" />
           </Field>
           {form.type === 'movie' && (
-            <Field label="Video URL (MP4 / HLS / YouTube / Vimeo)" error={errors.videoUrl}>
+            <Field label="Video URL (MP4 / HLS / YouTube / Vimeo / Drive / MEGA / Dropbox)" error={errors.videoUrl}>
               <input value={form.videoUrl} onChange={(e) => set('videoUrl', e.target.value)}
-                placeholder="https://…/movie.mp4  •  …/stream.m3u8  •  youtube.com/watch?v=…  •  vimeo.com/…" className="input" />
+                placeholder="movie.mp4  •  stream.m3u8  •  youtube.com/…  •  drive.google.com/…  •  mega.nz/…" className="input" />
               <span className="mt-1 block text-xs text-slate-500">
-                Paste a direct file (MP4/WebM/MKV), an HLS stream (.m3u8), or a YouTube/Vimeo
-                link — the player detects the type automatically.
+                Paste a direct file (MP4/WebM/MKV), HLS (.m3u8), or a YouTube / Vimeo / Google Drive /
+                MEGA / Dropbox link — the player detects the type and streams it automatically.
               </span>
             </Field>
           )}

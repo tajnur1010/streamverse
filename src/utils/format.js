@@ -138,11 +138,15 @@ export function openDownload(url, filename = 'video') {
 
 /**
  * Inspect a video URL and describe how it should be played, so one "Video URL"
- * field accepts many kinds of *legal* sources:
+ * field accepts many kinds of *legal* sources. Anything with an `embed` field
+ * is rendered in an <iframe> (the host's own player); `src` uses our native
+ * <video> player.
  *   { kind: 'file'    , src }        -> native <video> (MP4/WebM/MKV/MOV, or unknown direct URLs)
  *   { kind: 'hls'     , src }        -> <video> + hls.js for .m3u8 streams
  *   { kind: 'youtube' , embed }      -> YouTube <iframe> player
  *   { kind: 'vimeo'   , embed }      -> Vimeo <iframe> player
+ *   { kind: 'drive'   , embed }      -> Google Drive preview <iframe> player
+ *   { kind: 'mega'    , embed }      -> MEGA embed <iframe> player
  *   { kind: 'none'    }              -> nothing set
  */
 export function resolveVideoSource(url) {
@@ -160,6 +164,29 @@ export function resolveVideoSource(url) {
   const vm = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
   if (vm) {
     return { kind: 'vimeo', embed: `https://player.vimeo.com/video/${vm[1]}` };
+  }
+
+  // ── Google Drive → stream via Drive's own preview player ──
+  // file/d/ID/view, open?id=ID, uc?id=ID all carry the same file id.
+  const gd = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]+)/i);
+  if (gd) {
+    return { kind: 'drive', embed: `https://drive.google.com/file/d/${gd[1]}/preview` };
+  }
+
+  // ── MEGA → stream via MEGA's embed player (keeps the #key fragment) ──
+  if (/mega\.nz\//i.test(raw)) {
+    const embed = raw
+      .replace(/mega\.nz\/file\//i, 'mega.nz/embed/')
+      .replace(/mega\.nz\/#!/i, 'mega.nz/embed/');
+    return { kind: 'mega', embed };
+  }
+
+  // ── Dropbox → rewrite share link to a streamable direct URL ──
+  if (/dropbox\.com/i.test(raw)) {
+    let s = raw.replace(/www\.dropbox\.com/i, 'dl.dropboxusercontent.com');
+    s = s.replace(/([?&])dl=\d/i, '$1raw=1');
+    if (!/[?&]raw=1/i.test(s)) s += (s.includes('?') ? '&' : '?') + 'raw=1';
+    return { kind: 'file', src: s };
   }
 
   // ── HLS stream ──

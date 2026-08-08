@@ -91,16 +91,48 @@ export function slugifyFilename(title = 'video') {
 }
 
 /**
+ * Convert a "share page" link into a link that downloads the file directly,
+ * so admins can paste a normal Google Drive / Dropbox share URL and visitors
+ * still get an actual download instead of a preview page.
+ *   Google Drive  drive.google.com/file/d/ID/view      -> uc?export=download&id=ID
+ *                 drive.google.com/open?id=ID           -> uc?export=download&id=ID
+ *   Dropbox       ...dropbox.com/...?dl=0               -> ?dl=1  (forces download)
+ * Anything else is returned unchanged.
+ */
+export function toDirectDownloadUrl(url) {
+  if (!url) return url;
+  const raw = url.trim();
+
+  // Google Drive
+  const drive =
+    raw.match(/drive\.google\.com\/file\/d\/([\w-]+)/i) ||
+    raw.match(/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([\w-]+)/i);
+  if (drive) {
+    return `https://drive.google.com/uc?export=download&id=${drive[1]}`;
+  }
+
+  // Dropbox — flip dl=0 to dl=1, or append dl=1 when missing.
+  if (/dropbox\.com/i.test(raw)) {
+    if (/[?&]dl=0\b/i.test(raw)) return raw.replace(/([?&])dl=0\b/i, '$1dl=1');
+    if (/[?&]dl=1\b/i.test(raw)) return raw;
+    return raw + (raw.includes('?') ? '&' : '?') + 'dl=1';
+  }
+
+  return raw;
+}
+
+/**
  * Send the visitor to an admin-provided external download link (Google Drive,
  * Dropbox, a direct MP4, etc.). Direct media files are downloaded via an anchor
- * with the `download` attribute and a nice filename; everything else opens in a
- * new tab (Drive/Dropbox render their own download page). Returns false if no
- * URL was provided.
+ * with the `download` attribute and a nice filename; Drive/Dropbox share links
+ * are first converted to their direct-download form; everything else opens in a
+ * new tab. Returns false if no URL was provided.
  */
 export function openDownload(url, filename = 'video') {
   if (!url) return false;
   if (isDownloadable(url)) return downloadFile(url, filename);
-  window.open(url, '_blank', 'noopener,noreferrer');
+  const direct = toDirectDownloadUrl(url);
+  window.open(direct, '_blank', 'noopener,noreferrer');
   return true;
 }
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Save, Loader2, Plus, Trash2 } from 'lucide-react';
 import Modal from '../ui/Modal.jsx';
 import SeasonEditor from './SeasonEditor.jsx';
+import ImageInput from './ImageInput.jsx';
 import { GENRES, LANGUAGES, CONTENT_TYPES } from '../../utils/constants.js';
 import { cx } from '../../utils/format.js';
 
@@ -203,19 +204,31 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
           </Field>
         </div>
 
+        {/* Images — paste a URL or upload a file */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ImageInput
+            label="Poster"
+            value={form.posterUrl}
+            onChange={(url) => set('posterUrl', url)}
+            folder="posters"
+            aspect="poster"
+            hint="Portrait cover (2:3). Paste a URL or upload."
+          />
+          <ImageInput
+            label="Backdrop"
+            value={form.backdropUrl}
+            onChange={(url) => set('backdropUrl', url)}
+            folder="backdrops"
+            aspect="video"
+            hint="Wide hero image (16:9). Paste a URL or upload."
+          />
+        </div>
+
         {/* Media URLs */}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Poster URL">
-            <input value={form.posterUrl} onChange={(e) => set('posterUrl', e.target.value)}
-              placeholder="https://…/poster.jpg" className="input" />
-          </Field>
-          <Field label="Backdrop URL">
-            <input value={form.backdropUrl} onChange={(e) => set('backdropUrl', e.target.value)}
-              placeholder="https://…/backdrop.jpg" className="input" />
-          </Field>
-          <Field label="Trailer URL (YouTube or MP4)">
+          <Field label="Trailer URL (YouTube / Vimeo / MP4)">
             <input value={form.trailerUrl} onChange={(e) => set('trailerUrl', e.target.value)}
-              placeholder="https://…/trailer" className="input" />
+              placeholder="youtube.com/watch?v=…  •  youtu.be/…  •  vimeo.com/…  •  https://…/trailer.mp4" className="input" />
           </Field>
           {form.type === 'movie' && (
             <Field label="Video URL (MP4 / HLS / YouTube / Vimeo)" error={errors.videoUrl}>
@@ -235,7 +248,8 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
             placeholder="https://drive.google.com/…  or  https://…/movie.mp4" className="input" />
           <span className="mt-1 block text-xs text-slate-500">
             Leave blank to hide the Download button. Files are never uploaded here — visitors are
-            sent to this external link.
+            sent to this external link. Google Drive / Dropbox share links are converted to a
+            direct download automatically.
           </span>
         </Field>
         {/* Cast */}
@@ -255,23 +269,33 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
               No cast added yet.
             </p>
           )}
-          <div className="space-y-2">
+          <div className="space-y-3">
             {form.cast.map((c, i) => (
-              <div key={i} className="grid items-start gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                <input value={c.name} onChange={(e) => updateCast(i, 'name', e.target.value)}
-                  placeholder="Actor name" className="input" />
-                <input value={c.role} onChange={(e) => updateCast(i, 'role', e.target.value)}
-                  placeholder="Character" className="input" />
-                <input value={c.photo} onChange={(e) => updateCast(i, 'photo', e.target.value)}
-                  placeholder="Photo URL" className="input" />
-                <button
-                  type="button"
-                  onClick={() => removeCast(i)}
-                  className="rounded-lg p-2.5 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
-                  aria-label="Remove cast member"
-                >
-                  <Trash2 size={16} />
-                </button>
+              <div key={i} className="rounded-lg border border-surface-700/60 bg-surface-900/30 p-3">
+                <div className="grid items-start gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <input value={c.name} onChange={(e) => updateCast(i, 'name', e.target.value)}
+                    placeholder="Actor name" className="input" />
+                  <input value={c.role} onChange={(e) => updateCast(i, 'role', e.target.value)}
+                    placeholder="Character" className="input" />
+                  <button
+                    type="button"
+                    onClick={() => removeCast(i)}
+                    className="justify-self-end rounded-lg p-2.5 text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
+                    aria-label="Remove cast member"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+                <div className="mt-2">
+                  <ImageInput
+                    label="Photo"
+                    value={c.photo}
+                    onChange={(url) => updateCast(i, 'photo', url)}
+                    folder="cast"
+                    aspect="square"
+                    hint="Square headshot. Paste a URL or upload."
+                  />
+                </div>
               </div>
             ))}
           </div>

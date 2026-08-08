@@ -2,6 +2,7 @@ import { Plus, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { uid } from '../../utils/format.js';
 import { cx } from '../../utils/format.js';
+import ImageInput from './ImageInput.jsx';
 
 /**
  * Editor for a series' seasons + episodes. `value` is the seasons array
@@ -162,12 +163,14 @@ export default function SeasonEditor({ value = [], onChange }) {
                           className="input"
                         />
                       </Mini>
-                      <Mini label="Thumbnail URL" full>
-                        <input
+                      <Mini label="Thumbnail" full>
+                        <ImageInput
+                          label=""
                           value={ep.thumbnailUrl}
-                          onChange={(e) => updateEpisode(sIdx, eIdx, 'thumbnailUrl', e.target.value)}
-                          placeholder="https://…/thumb.jpg"
-                          className="input"
+                          onChange={(url) => updateEpisode(sIdx, eIdx, 'thumbnailUrl', url)}
+                          folder="thumbnails"
+                          aspect="video"
+                          hint="Episode still (16:9). Paste a URL or upload."
                         />
                       </Mini>
                     </div>

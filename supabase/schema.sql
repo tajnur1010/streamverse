@@ -149,6 +149,35 @@ create policy "history own" on public.watch_history for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ============================================================================
+-- STORAGE — image uploads (posters, backdrops, cast photos, thumbnails)
+-- ----------------------------------------------------------------------------
+-- A single public bucket named "media". The admin panel uploads images here and
+-- stores the resulting public URL on the content record. No video files are
+-- uploaded — those stay as external links.
+-- ============================================================================
+insert into storage.buckets (id, name, public)
+values ('media', 'media', true)
+on conflict (id) do update set public = true;
+
+-- Public read (the catalog images must be visible to everyone).
+drop policy if exists "media public read" on storage.objects;
+create policy "media public read" on storage.objects
+  for select using (bucket_id = 'media');
+
+-- Only signed-in users may upload/replace/delete (the admin panel is behind login).
+drop policy if exists "media write" on storage.objects;
+create policy "media write" on storage.objects
+  for insert with check (bucket_id = 'media' and auth.role() = 'authenticated');
+
+drop policy if exists "media update" on storage.objects;
+create policy "media update" on storage.objects
+  for update using (bucket_id = 'media' and auth.role() = 'authenticated');
+
+drop policy if exists "media delete" on storage.objects;
+create policy "media delete" on storage.objects
+  for delete using (bucket_id = 'media' and auth.role() = 'authenticated');
+
+-- ============================================================================
 -- To promote your account to admin after signing up, run:
 --   update public.profiles set role = 'admin' where email = 'you@example.com';
 -- ============================================================================

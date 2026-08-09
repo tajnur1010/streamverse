@@ -13,6 +13,8 @@ const Movies = lazy(() => import('./pages/Movies.jsx'));
 const Series = lazy(() => import('./pages/Series.jsx'));
 const Anime = lazy(() => import('./pages/Anime.jsx'));
 const Genres = lazy(() => import('./pages/Genres.jsx'));
+const Industries = lazy(() => import('./pages/Industries.jsx'));
+const Languages = lazy(() => import('./pages/Languages.jsx'));
 const Search = lazy(() => import('./pages/Search.jsx'));
 const MovieDetails = lazy(() => import('./pages/MovieDetails.jsx'));
 const Watch = lazy(() => import('./pages/Watch.jsx'));
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="/series" element={<Series />} />
           <Route path="/anime" element={<Anime />} />
           <Route path="/genres" element={<Genres />} />
+          <Route path="/industries" element={<Industries />} />
+          <Route path="/languages" element={<Languages />} />
           <Route path="/search" element={<Search />} />
           <Route path="/title/:id" element={<MovieDetails />} />
           <Route path="/login" element={<Login />} />

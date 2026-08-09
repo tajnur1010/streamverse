@@ -4,6 +4,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
 import { store, ensureSeeded } from './localStore.js';
 import { uid } from '../utils/format.js';
+import { industryLanguage } from '../utils/constants.js';
 
 ensureSeeded();
 
@@ -62,9 +63,15 @@ function toRow(m) {
   };
 }
 
+// An `industry` filter is just a friendly alias for a language code.
+function resolveLanguage(filters) {
+  return filters.industry ? industryLanguage(filters.industry) : filters.language;
+}
+
 // ── Client-side filtering (demo mode) ───────────────────────────────────────
 function applyFilters(list, filters = {}) {
-  const { type, genre, year, language, minRating, query, sort } = filters;
+  const { type, genre, year, minRating, quality, query, sort } = filters;
+  const language = resolveLanguage(filters);
   let out = [...list];
 
   if (type) out = out.filter((m) => m.type === type);
@@ -72,6 +79,7 @@ function applyFilters(list, filters = {}) {
   if (year) out = out.filter((m) => String(m.year) === String(year));
   if (language) out = out.filter((m) => m.language === language);
   if (minRating) out = out.filter((m) => Number(m.rating) >= Number(minRating));
+  if (quality) out = out.filter((m) => m.quality === quality);
 
   if (query) {
     const q = query.trim().toLowerCase();
@@ -79,7 +87,7 @@ function applyFilters(list, filters = {}) {
       (m) =>
         m.title.toLowerCase().includes(q) ||
         (m.description || '').toLowerCase().includes(q) ||
-        (m.cast || []).some((c) => c.name.toLowerCase().includes(q))
+        (m.cast || []).some((c) => (c.name || '').toLowerCase().includes(q))
     );
   }
 
@@ -92,6 +100,9 @@ function applyFilters(list, filters = {}) {
       break;
     case 'title':
       out.sort((a, b) => a.title.localeCompare(b.title));
+      break;
+    case 'title_desc':
+      out.sort((a, b) => b.title.localeCompare(a.title));
       break;
     case 'newest':
     default:
@@ -107,18 +118,21 @@ const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
 export async function getCatalog(filters = {}) {
   if (isSupabaseConfigured) {
+    const language = resolveLanguage(filters);
     let q = supabase.from('content').select('*');
     if (filters.type) q = q.eq('type', filters.type);
     if (filters.genre) q = q.contains('genres', [filters.genre]);
     if (filters.year) q = q.eq('year', Number(filters.year));
-    if (filters.language) q = q.eq('language', filters.language);
+    if (language) q = q.eq('language', language);
     if (filters.minRating) q = q.gte('rating', Number(filters.minRating));
+    if (filters.quality) q = q.eq('quality', filters.quality);
     if (filters.query) q = q.ilike('title', `%${filters.query}%`);
 
     const sortMap = {
       rating: { column: 'rating', ascending: false },
       year: { column: 'year', ascending: false },
       title: { column: 'title', ascending: true },
+      title_desc: { column: 'title', ascending: false },
       newest: { column: 'created_at', ascending: false },
     };
     const s = sortMap[filters.sort] || sortMap.newest;

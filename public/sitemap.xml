@@ -26,6 +26,16 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://streamverse-two-delta.vercel.app/industries</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://streamverse-two-delta.vercel.app/languages</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://streamverse-two-delta.vercel.app/search</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

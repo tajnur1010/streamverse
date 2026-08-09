@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getHomeCollections, getById } from '../services/catalogService.js';
 import { getContinueWatching } from '../services/historyService.js';
-import { GENRES } from '../utils/constants.js';
+import { INDUSTRIES, genreName } from '../utils/constants.js';
 import HeroBanner from '../components/movie/HeroBanner.jsx';
 import MovieRow from '../components/movie/MovieRow.jsx';
 import ErrorState from '../components/ui/ErrorState.jsx';
@@ -73,6 +73,15 @@ export default function Home() {
     ? collections.featured
     : collections?.trending || [];
 
+  // Derived slices for the extra rows. MovieRow auto-hides when empty, so
+  // industries/genres with no titles simply don't render.
+  const allTitles = (collections?.movies || []).concat(collections?.series || []);
+  const byGenre = (gid) => allTitles.filter((m) => (m.genres || []).includes(gid));
+  const byLanguage = (code) => allTitles.filter((m) => m.language === code);
+
+  // A curated set of extra genre rows for depth on the home page.
+  const GENRE_ROWS = ['action', 'scifi', 'drama', 'comedy', 'thriller', 'romance', 'horror'];
+
   return (
     <div className="pb-16">
       {/* Hero */}
@@ -110,6 +119,18 @@ export default function Home() {
           seeAllTo="/movies?sort=newest"
         />
         <MovieRow
+          title="Latest Movies"
+          items={collections?.movies || []}
+          loading={loading}
+          seeAllTo="/movies?sort=newest"
+        />
+        <MovieRow
+          title="Latest TV Series"
+          items={collections?.series || []}
+          loading={loading}
+          seeAllTo="/series?sort=newest"
+        />
+        <MovieRow
           title="Top Rated"
           items={collections?.topRated || []}
           loading={loading}
@@ -123,28 +144,32 @@ export default function Home() {
         />
         <MovieRow
           title="Anime"
-          items={(collections?.movies || [])
-            .concat(collections?.series || [])
-            .filter((m) => (m.genres || []).includes('anime'))}
+          items={allTitles.filter((m) => (m.genres || []).includes('anime'))}
           loading={loading}
           seeAllTo="/anime"
         />
 
-        {/* A couple of genre-based rows for depth */}
+        {/* Industry rows — each links to its Industries page view. Empty ones hide. */}
         {!loading &&
-          ['action', 'scifi', 'drama'].map((gid) => {
-            const items = (collections?.movies || [])
-              .concat(collections?.series || [])
-              .filter((m) => (m.genres || []).includes(gid));
-            return (
-              <MovieRow
-                key={gid}
-                title={GENRES.find((g) => g.id === gid)?.name || gid}
-                items={items}
-                seeAllTo={`/genres?genre=${gid}`}
-              />
-            );
-          })}
+          INDUSTRIES.map((ind) => (
+            <MovieRow
+              key={ind.id}
+              title={ind.name}
+              items={byLanguage(ind.language)}
+              seeAllTo={`/industries?industry=${ind.id}`}
+            />
+          ))}
+
+        {/* Genre-based rows for depth. Empty ones hide automatically. */}
+        {!loading &&
+          GENRE_ROWS.map((gid) => (
+            <MovieRow
+              key={gid}
+              title={genreName(gid)}
+              items={byGenre(gid)}
+              seeAllTo={`/genres?genre=${gid}`}
+            />
+          ))}
       </div>
     </div>
   );

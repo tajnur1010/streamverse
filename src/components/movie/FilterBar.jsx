@@ -1,20 +1,30 @@
 import { SlidersHorizontal, X } from 'lucide-react';
-import { GENRES, LANGUAGES, MIN_YEAR, MAX_YEAR } from '../../utils/constants.js';
+import {
+  GENRES,
+  LANGUAGES,
+  INDUSTRIES,
+  QUALITIES,
+  MIN_YEAR,
+  MAX_YEAR,
+} from '../../utils/constants.js';
 import { cx } from '../../utils/format.js';
 
 const years = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MAX_YEAR - i);
 const ratings = [9, 8, 7, 6, 5];
 
 const SORTS = [
-  { value: 'newest', label: 'Newest' },
+  { value: 'newest', label: 'Latest' },
   { value: 'rating', label: 'Top Rated' },
   { value: 'year', label: 'Release Year' },
   { value: 'title', label: 'A–Z' },
+  { value: 'title_desc', label: 'Z–A' },
 ];
 
 /**
  * Controlled filter/sort bar. `filters` is a plain object; `onChange(patch)`
- * merges partial updates. `onReset` clears everything.
+ * merges partial updates. `onReset` clears everything. Each dropdown can be
+ * hidden when its value is fixed by the surrounding page (e.g. an Industry page
+ * hides the Industry dropdown).
  */
 export default function FilterBar({
   filters,
@@ -22,12 +32,17 @@ export default function FilterBar({
   onReset,
   showType = false,
   showGenre = true,
+  showIndustry = true,
+  showLanguage = true,
+  showQuality = true,
 }) {
   const hasActive =
     (showGenre && filters.genre) ||
+    (showIndustry && filters.industry) ||
     filters.year ||
-    filters.language ||
+    (showLanguage && filters.language) ||
     filters.minRating ||
+    (showQuality && filters.quality) ||
     (showType && filters.type);
 
   const Select = ({ value, onValueChange, children, label }) => (
@@ -70,6 +85,21 @@ export default function FilterBar({
         </Select>
       )}
 
+      {showIndustry && (
+        <Select
+          label="Industry"
+          value={filters.industry}
+          onValueChange={(v) => onChange({ industry: v })}
+        >
+          <option value="">All industries</option>
+          {INDUSTRIES.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </Select>
+      )}
+
       <Select label="Year" value={filters.year} onValueChange={(v) => onChange({ year: v })}>
         <option value="">Any year</option>
         {years.map((y) => (
@@ -79,18 +109,20 @@ export default function FilterBar({
         ))}
       </Select>
 
-      <Select
-        label="Language"
-        value={filters.language}
-        onValueChange={(v) => onChange({ language: v })}
-      >
-        <option value="">Any language</option>
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.name}
-          </option>
-        ))}
-      </Select>
+      {showLanguage && (
+        <Select
+          label="Language"
+          value={filters.language}
+          onValueChange={(v) => onChange({ language: v })}
+        >
+          <option value="">Any language</option>
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </Select>
+      )}
 
       <Select
         label="Minimum rating"
@@ -104,6 +136,21 @@ export default function FilterBar({
           </option>
         ))}
       </Select>
+
+      {showQuality && (
+        <Select
+          label="Quality"
+          value={filters.quality}
+          onValueChange={(v) => onChange({ quality: v })}
+        >
+          <option value="">Any quality</option>
+          {QUALITIES.map((q) => (
+            <option key={q} value={q}>
+              {q}
+            </option>
+          ))}
+        </Select>
+      )}
 
       <div className="mx-1 hidden h-6 w-px bg-surface-600 sm:block" />
 

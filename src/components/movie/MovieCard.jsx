@@ -4,7 +4,7 @@ import { Play, Plus, Check, Star, Info } from 'lucide-react';
 import SmartImage from '../ui/SmartImage.jsx';
 import Badge from '../ui/Badge.jsx';
 import { formatRating, formatRuntime, cx } from '../../utils/format.js';
-import { genreName } from '../../utils/constants.js';
+import { genreName, languageName } from '../../utils/constants.js';
 import { useFavorites } from '../../hooks/useFavorites.js';
 
 /**
@@ -38,11 +38,16 @@ export default function MovieCard({ item, progress = null, className }) {
               <Star size={11} className="mr-1 fill-brand-400 text-brand-400" />
               {formatRating(item.rating)}
             </Badge>
-            {item.quality && (
-              <Badge tone="neutral" className="bg-surface-950/70 backdrop-blur-sm">
-                {item.quality}
+            <div className="flex items-center gap-1.5">
+              <Badge tone={item.type === 'series' ? 'blue' : 'green'} className="backdrop-blur-sm">
+                {item.type === 'series' ? 'TV' : 'Movie'}
               </Badge>
-            )}
+              {item.quality && (
+                <Badge tone="neutral" className="bg-surface-950/70 backdrop-blur-sm">
+                  {item.quality}
+                </Badge>
+              )}
+            </div>
           </div>
 
           {/* hover gradient + actions */}
@@ -100,6 +105,12 @@ export default function MovieCard({ item, progress = null, className }) {
           <span>{item.year}</span>
           <span aria-hidden>•</span>
           <span>{item.type === 'series' ? 'Series' : formatRuntime(item.runtime)}</span>
+          {item.language && (
+            <>
+              <span aria-hidden>•</span>
+              <span>{languageName(item.language)}</span>
+            </>
+          )}
         </p>
       </div>
     </motion.article>

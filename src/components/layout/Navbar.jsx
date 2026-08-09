@@ -19,6 +19,8 @@ const NAV_LINKS = [
   { label: 'Movies', to: '/movies' },
   { label: 'TV Series', to: '/series' },
   { label: 'Anime', to: '/anime' },
+  { label: 'Industries', to: '/industries' },
+  { label: 'Languages', to: '/languages' },
   { label: 'Genres', to: '/genres' },
 ];
 

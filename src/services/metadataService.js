@@ -6,7 +6,7 @@
 // ============================================================================
 import { GENRES, LANGUAGES } from '../utils/constants.js';
 
-// Map TMDB genre + language names onto StreamVerse's own option lists.
+// Map TMDB genre + language names onto Movyza's own option lists.
 const GENRE_BY_NAME = new Map(GENRES.map((g) => [g.name.toLowerCase(), g.id]));
 // A few TMDB names differ from ours — alias them.
 const GENRE_ALIASES = {

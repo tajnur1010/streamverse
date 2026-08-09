@@ -23,7 +23,7 @@ export default function AdminLayout() {
           </span>
           <div>
             <h1 className="text-xl font-extrabold text-white sm:text-2xl">Admin Console</h1>
-            <p className="text-xs text-slate-400">Manage the StreamVerse catalog and users</p>
+            <p className="text-xs text-slate-400">Manage the Movyza catalog and users</p>
           </div>
         </div>
         <Link

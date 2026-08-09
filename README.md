@@ -1,6 +1,6 @@
-# StreamVerse
+# Movyza
 
-A modern, responsive movie & TV‑series streaming front‑end built with **React + Vite + Tailwind CSS**. It ships with a full demo catalog and a local mock backend so it runs with **zero configuration**, and it upgrades transparently to **Supabase** (auth + Postgres) the moment you add two environment variables.
+A modern, responsive movie, TV‑series & anime streaming front‑end built with **React + Vite + Tailwind CSS**. It ships with a full demo catalog and a local mock backend so it runs with **zero configuration**, and it upgrades transparently to **Supabase** (auth + Postgres) the moment you add two environment variables.
 
 > ⚠️ **Content notice:** This project does **not** bundle any copyrighted media. The seed catalog uses fictional original titles pointing at Google's public sample MP4s and a public HLS test stream. Replace every `videoUrl` with your own **legally licensed** sources before any public deployment.
 

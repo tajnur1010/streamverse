@@ -1,4 +1,4 @@
-# StreamVerse — robots.txt
+# Movyza — robots.txt
 # Allow search engines to crawl public pages, keep private/account pages out.
 
 User-agent: *

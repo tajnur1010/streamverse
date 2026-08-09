@@ -85,7 +85,7 @@ export default function Navbar() {
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <Clapperboard className="text-brand-500" size={28} />
           <span className="font-display text-lg font-extrabold text-white sm:text-xl">
-            Stream<span className="text-brand-500">Verse</span>
+            Mov<span className="text-brand-500">yza</span>
           </span>
         </Link>
 

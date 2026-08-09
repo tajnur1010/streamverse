@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    // ── Details: full record mapped to StreamVerse's content shape ───────────
+    // ── Details: full record mapped to Movyza's content shape ───────────
     if (action === 'details') {
       if (!id) {
         res.status(400).json({ error: 'Missing id.' });

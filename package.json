@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "StreamVerse — a modern, responsive movie & TV streaming web app (React + Vite + Tailwind + Supabase-ready).",
+  "description": "Movyza — a modern, responsive movie, TV & anime streaming web app (React + Vite + Tailwind + Supabase-ready).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -41,7 +41,7 @@ export default function Footer() {
             <Link to="/" className="flex items-center gap-2">
               <Clapperboard className="text-brand-500" size={26} />
               <span className="font-display text-xl font-extrabold text-white">
-                Stream<span className="text-brand-500">Verse</span>
+                Mov<span className="text-brand-500">yza</span>
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm text-slate-400">
@@ -82,7 +82,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 border-t border-surface-700/70 pt-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} StreamVerse. All rights reserved.
+          © {new Date().getFullYear()} Movyza. All rights reserved.
         </div>
       </div>
     </footer>

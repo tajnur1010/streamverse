@@ -4,28 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Brand accent — a warm cinematic amber/gold
+        // Brand accent — Movyza's signature electric violet
         brand: {
-          50: '#fff7ed',
-          100: '#ffedd5',
-          200: '#fed7aa',
-          300: '#fdba74',
-          400: '#fb923c',
-          500: '#f97316',
-          600: '#ea580c',
-          700: '#c2410c',
-          800: '#9a3412',
-          900: '#7c2d12',
+          50: '#f3f0ff',
+          100: '#e9e3ff',
+          200: '#d5c9ff',
+          300: '#b7a1ff',
+          400: '#9470ff',
+          500: '#7c4dff',
+          600: '#6a30f5',
+          700: '#5a22d6',
+          800: '#4a1cac',
+          900: '#3d1a89',
         },
-        // Deep neutral surface palette for the dark theme
+        // Deep, subtly violet-tinted surface palette for the dark theme
         surface: {
-          950: '#08090c',
-          900: '#0d0f14',
-          800: '#12151c',
-          700: '#1a1e27',
-          600: '#242935',
-          500: '#333a49',
-          400: '#4a5265',
+          950: '#0a0912',
+          900: '#0f0d1a',
+          800: '#161327',
+          700: '#201b38',
+          600: '#2c2548',
+          500: '#3d3563',
+          400: '#564d80',
         },
       },
       fontFamily: {
@@ -34,7 +34,7 @@ export default {
       },
       boxShadow: {
         card: '0 10px 30px -12px rgba(0,0,0,0.7)',
-        glow: '0 0 40px -8px rgba(249,115,22,0.45)',
+        glow: '0 0 40px -8px rgba(124,77,255,0.5)',
       },
       keyframes: {
         'fade-in': {

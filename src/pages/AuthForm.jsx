@@ -40,7 +40,7 @@ export default function AuthForm({ mode = 'login' }) {
     try {
       if (isRegister) {
         await register({ name: form.name.trim(), email: form.email.trim(), password: form.password });
-        toast.success('Welcome to StreamVerse!');
+        toast.success('Welcome to Movyza!');
       } else {
         await login({ email: form.email.trim(), password: form.password });
         toast.success('Signed in successfully.');
@@ -66,7 +66,7 @@ export default function AuthForm({ mode = 'login' }) {
           <Link to="/" className="inline-flex items-center gap-2">
             <Clapperboard className="text-brand-500" size={30} />
             <span className="font-display text-2xl font-extrabold text-white">
-              Stream<span className="text-brand-500">Verse</span>
+              Mov<span className="text-brand-500">yza</span>
             </span>
           </Link>
         </div>

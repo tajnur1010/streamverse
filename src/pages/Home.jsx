@@ -99,7 +99,7 @@ export default function Home() {
           seeAllTo="/movies?sort=rating"
         />
         <MovieRow
-          title="Popular on StreamVerse"
+          title="Popular on Movyza"
           items={collections?.popular || []}
           loading={loading}
         />

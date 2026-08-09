@@ -1,5 +1,5 @@
 -- ============================================================================
--- StreamVerse — Supabase schema
+-- Movyza — Supabase schema
 -- ----------------------------------------------------------------------------
 -- Run this in the Supabase SQL Editor (Project → SQL → New query).
 -- It creates the tables, Row-Level-Security policies, and a trigger that

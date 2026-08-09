@@ -55,7 +55,7 @@ export default function VideoPlayer({
   // <video> controls — render the host's own player in an iframe. Any source
   // that resolves to an `embed` URL is shown this way.
   if (source.embed) {
-    return <EmbedPlayer embed={source.embed} title={title} />;
+    return <EmbedPlayer embed={source.embed} poster={poster} title={title} />;
   }
 
   return (
@@ -72,18 +72,59 @@ export default function VideoPlayer({
   );
 }
 
-/** Embedded iframe player for YouTube / Vimeo links. */
-function EmbedPlayer({ embed, title }) {
+/** Append an autoplay flag for hosts that honor it (YouTube, Vimeo). Google
+ *  Drive / MEGA ignore query flags, so they're returned unchanged. */
+function withAutoplay(embed) {
+  if (/youtube\.com|youtu\.be|vimeo\.com/i.test(embed)) {
+    return embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
+  }
+  return embed;
+}
+
+/**
+ * Embedded iframe player for hosted sources (YouTube / Vimeo / Google Drive /
+ * MEGA). The iframe is only mounted after the viewer taps play, so on phones we
+ * show our own poster + play button instead of the host's dark loading screen
+ * (which we can't restyle — it's a cross-origin frame).
+ */
+function EmbedPlayer({ embed, poster, title }) {
+  const [started, setStarted] = useState(false);
+
+  if (started) {
+    return (
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+        {/* eslint-disable-next-line jsx-a11y/iframe-has-title */}
+        <iframe
+          src={withAutoplay(embed)}
+          title={title || 'Video player'}
+          className="absolute inset-0 h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-      <iframe
-        src={embed}
-        title={title || 'Video player'}
-        className="absolute inset-0 h-full w-full"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-        allowFullScreen
-      />
-    </div>
+    <button
+      type="button"
+      onClick={() => setStarted(true)}
+      className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-black"
+      aria-label={title ? `Play ${title}` : 'Play video'}
+    >
+      {poster && (
+        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/40" />
+      {title && (
+        <span className="absolute inset-x-4 top-4 line-clamp-2 text-left text-sm font-medium text-white/90 drop-shadow">
+          {title}
+        </span>
+      )}
+      <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-brand-500/90 text-surface-950 shadow-glow transition group-hover:scale-105 sm:h-20 sm:w-20">
+        <Play size={34} className="ml-1 fill-current" />
+      </span>
+    </button>
   );
 }
 

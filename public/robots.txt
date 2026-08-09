@@ -1,0 +1,13 @@
+# StreamVerse — robots.txt
+# Allow search engines to crawl public pages, keep private/account pages out.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /watchlist
+Disallow: /login
+Disallow: /register
+
+# Sitemap location
+Sitemap: https://streamverse-two-delta.vercel.app/sitemap.xml

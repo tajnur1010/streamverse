@@ -44,8 +44,9 @@ export default function Footer() {
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm text-slate-400">
-              A demo streaming experience built with React, Vite, Tailwind and Supabase.
-              Bring your own legally-licensed video sources.
+              Stream movies and TV series in crisp HD, anywhere, on any device.
+              Discover something new, build your watchlist, and pick up right
+              where you left off.
             </p>
             <div className="mt-5 flex gap-3">
               {[Twitter, Youtube, Github].map((Icon, i) => (
@@ -80,8 +81,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 border-t border-surface-700/70 pt-6 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} StreamVerse. Built for demonstration purposes. All titles,
-          artwork and descriptions are fictional.
+          © {new Date().getFullYear()} StreamVerse. All rights reserved.
         </div>
       </div>
     </footer>

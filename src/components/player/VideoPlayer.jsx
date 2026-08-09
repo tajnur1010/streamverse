@@ -17,6 +17,12 @@ import {
 import { formatTime, cx, resolveVideoSource } from '../../utils/format.js';
 import { PLAYBACK_SPEEDS } from '../../utils/constants.js';
 
+// Touch devices get tap-to-toggle-controls instead of tap-to-play, so the
+// on-screen controls stay reachable on small screens.
+const IS_TOUCH =
+  typeof window !== 'undefined' &&
+  ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
 /**
  * A full-featured custom HTML5 video player.
  *
@@ -199,9 +205,23 @@ function NativeVideoPlayer({
 
   const toggleFullscreen = useCallback(() => {
     const el = containerRef.current;
-    if (!el) return;
-    if (!document.fullscreenElement) el.requestFullscreen?.();
-    else document.exitFullscreen?.();
+    const v = videoRef.current;
+    const active =
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      v?.webkitDisplayingFullscreen;
+    if (!active) {
+      // Standard + webkit (desktop/Android). iOS Safari can't fullscreen a
+      // <div>, so fall back to the video element's native fullscreen.
+      if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
+      else if (el?.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      else if (v?.webkitRequestFullscreen) v.webkitRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      else if (v?.webkitExitFullscreen) v.webkitExitFullscreen();
+    }
   }, []);
 
   const toggleCaptions = useCallback(() => {
@@ -276,20 +296,47 @@ function NativeVideoPlayer({
     };
   }, [onProgress, onEnded, startAt]);
 
-  // Track fullscreen changes.
+  // Track fullscreen changes (standard, webkit, and iOS native video events).
   useEffect(() => {
-    const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
+    const onFs = () =>
+      setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+
+    const v = videoRef.current;
+    const onBegin = () => setFullscreen(true);
+    const onEnd = () => setFullscreen(false);
+    v?.addEventListener('webkitbeginfullscreen', onBegin);
+    v?.addEventListener('webkitendfullscreen', onEnd);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('webkitfullscreenchange', onFs);
+      v?.removeEventListener('webkitbeginfullscreen', onBegin);
+      v?.removeEventListener('webkitendfullscreen', onEnd);
+    };
   }, []);
 
-  // Auto-hide controls while playing.
+  // Auto-hide controls while playing. On touch devices a tap toggles them.
   const showControls = useCallback(() => {
     setControlsVisible(true);
     clearTimeout(hideTimer.current);
     hideTimer.current = setTimeout(() => {
       if (!videoRef.current?.paused) setControlsVisible(false);
     }, 3000);
+  }, []);
+
+  // Tap anywhere on the video: toggle controls (don't play/pause on touch, so
+  // the tap target for the controls stays reachable on small screens).
+  const handleTouch = useCallback(() => {
+    setControlsVisible((v) => {
+      if (v) return false;
+      clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => {
+        if (!videoRef.current?.paused) setControlsVisible(false);
+      }, 3500);
+      return true;
+    });
   }, []);
 
   // Keyboard shortcuts.
@@ -339,7 +386,8 @@ function NativeVideoPlayer({
     <div
       ref={containerRef}
       className={cx(
-        'group relative aspect-video w-full select-none overflow-hidden rounded-xl bg-black',
+        'group relative w-full select-none overflow-hidden bg-black',
+        fullscreen ? 'flex h-full items-center justify-center' : 'aspect-video rounded-xl',
         !controlsVisible && playing && 'cursor-none'
       )}
       onMouseMove={showControls}
@@ -349,9 +397,10 @@ function NativeVideoPlayer({
       <video
         ref={videoRef}
         poster={poster}
-        className="h-full w-full bg-black"
+        className={cx('bg-black', fullscreen ? 'max-h-full max-w-full' : 'h-full w-full')}
         playsInline
-        onClick={togglePlay}
+        webkit-playsinline="true"
+        onClick={IS_TOUCH ? handleTouch : togglePlay}
         crossOrigin="anonymous"
       >
         {subtitles.map((t) => (
@@ -405,8 +454,8 @@ function NativeVideoPlayer({
       {/* Controls */}
       <div
         className={cx(
-          'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-16 transition-opacity duration-300 sm:px-4',
-          controlsVisible || !playing ? 'opacity-100' : 'opacity-0'
+          'absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-3 pb-2 pt-8 transition-opacity duration-300 sm:pb-3 sm:pt-16 sm:px-4',
+          controlsVisible || !playing ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
         {title && (

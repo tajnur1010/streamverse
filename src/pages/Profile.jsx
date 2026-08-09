@@ -132,7 +132,7 @@ export default function Profile() {
               <div>
                 <label className="label">Email</label>
                 <input value={user.email} disabled className="input opacity-60" />
-                <p className="mt-1 text-xs text-slate-500">Email cannot be changed in this demo.</p>
+                <p className="mt-1 text-xs text-slate-500">Your email address can't be changed.</p>
               </div>
             </div>
             <div className="mt-5">

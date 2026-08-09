@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Save, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Save, Loader2, Plus, Trash2, Sparkles, Search as SearchIcon } from 'lucide-react';
 import Modal from '../ui/Modal.jsx';
 import SeasonEditor from './SeasonEditor.jsx';
 import ImageInput from './ImageInput.jsx';
 import { GENRES, LANGUAGES, CONTENT_TYPES } from '../../utils/constants.js';
 import { cx } from '../../utils/format.js';
+import { searchTitles, getTitleDetails } from '../../services/metadataService.js';
 
 const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
 const MATURITIES = ['G', 'PG', 'PG-13', 'R', 'NC-17', 'TV-MA'];
@@ -42,14 +43,57 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
 
+  // ── TMDB auto-fill state ──────────────────────────────────────────────────
+  const [lookup, setLookup] = useState('');
+  const [results, setResults] = useState(null); // null = idle, [] = no matches
+  const [searching, setSearching] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [lookupError, setLookupError] = useState('');
+
   useEffect(() => {
     if (open) {
       setForm(item ? { ...BLANK, ...item, seasons: item.seasons || [] } : BLANK);
       setErrors({});
+      setLookup('');
+      setResults(null);
+      setLookupError('');
     }
   }, [open, item]);
 
   const set = (field, val) => setForm((f) => ({ ...f, [field]: val }));
+
+  // ── TMDB search + import ──────────────────────────────────────────────────
+  const runSearch = async (e) => {
+    e?.preventDefault();
+    if (!lookup.trim()) return;
+    setSearching(true);
+    setLookupError('');
+    setResults(null);
+    try {
+      setResults(await searchTitles(lookup));
+    } catch (err) {
+      setLookupError(err.message || 'Search failed.');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const importTitle = async (hit) => {
+    setImporting(true);
+    setLookupError('');
+    try {
+      const patch = await getTitleDetails(hit.id, hit.type);
+      // Merge into the form, keeping anything the admin already typed for
+      // fields TMDB doesn't provide (video/download URLs, quality, flags…).
+      setForm((f) => ({ ...f, ...patch }));
+      setResults(null);
+      setLookup('');
+    } catch (err) {
+      setLookupError(err.message || 'Could not import this title.');
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const toggleGenre = (id) =>
     setForm((f) => ({
@@ -95,6 +139,96 @@ export default function ContentFormModal({ open, item, onClose, onSave }) {
   return (
     <Modal open={open} onClose={onClose} title={item ? 'Edit content' : 'Add content'} size="xl">
       <form onSubmit={submit} className="space-y-5">
+        {/* ── Auto-fill from TMDB ─────────────────────────────────────────── */}
+        <div className="rounded-xl border border-brand-500/30 bg-brand-500/[0.06] p-4">
+          <div className="flex items-center gap-2">
+            <Sparkles size={16} className="text-brand-400" />
+            <span className="text-sm font-semibold text-white">Auto-fill from TMDB</span>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">
+            Search a movie or series and we&apos;ll fill in the title, poster, description,
+            cast, rating and more. You just add the video link.
+          </p>
+
+          <div className="mt-3 flex gap-2">
+            <div className="relative flex-1">
+              <SearchIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    runSearch();
+                  }
+                }}
+                placeholder="e.g. Interstellar, Breaking Bad…"
+                className="input pl-9"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={runSearch}
+              disabled={searching || !lookup.trim()}
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-surface-950 transition hover:bg-brand-400 disabled:opacity-60"
+            >
+              {searching ? <Loader2 size={15} className="animate-spin" /> : <SearchIcon size={15} />}
+              Search
+            </button>
+          </div>
+
+          {lookupError && (
+            <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              {lookupError}
+            </p>
+          )}
+
+          {results && results.length === 0 && !searching && (
+            <p className="mt-2 text-xs text-slate-500">No matches. Try a different spelling.</p>
+          )}
+
+          {results && results.length > 0 && (
+            <div className="relative mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+              {importing && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-900/70 backdrop-blur-sm">
+                  <Loader2 size={22} className="animate-spin text-brand-400" />
+                </div>
+              )}
+              {results.map((hit) => (
+                <button
+                  key={`${hit.type}-${hit.id}`}
+                  type="button"
+                  onClick={() => importTitle(hit)}
+                  disabled={importing}
+                  className="flex w-full items-center gap-3 rounded-lg border border-surface-700/60 bg-surface-900/40 p-2 text-left transition hover:border-brand-400/50 hover:bg-surface-800"
+                >
+                  {hit.poster ? (
+                    <img src={hit.poster} alt="" className="h-14 w-10 shrink-0 rounded object-cover" loading="lazy" />
+                  ) : (
+                    <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded bg-surface-700 text-[10px] text-slate-500">
+                      N/A
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-white">
+                      {hit.title}{' '}
+                      <span className="text-xs font-normal text-slate-500">
+                        {hit.year && `(${hit.year})`}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                      <span className="rounded bg-surface-700 px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
+                        {hit.type === 'series' ? 'Series' : 'Movie'}
+                      </span>
+                      <span className="line-clamp-1">{hit.overview}</span>
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Type */}
         <div>
           <span className="label">Type</span>

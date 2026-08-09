@@ -8,6 +8,7 @@ const columns = [
       { label: 'Home', to: '/' },
       { label: 'Movies', to: '/movies' },
       { label: 'TV Series', to: '/series' },
+      { label: 'Anime', to: '/anime' },
       { label: 'Genres', to: '/genres' },
     ],
   },

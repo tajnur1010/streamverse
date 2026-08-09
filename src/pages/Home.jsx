@@ -121,6 +121,14 @@ export default function Home() {
           loading={loading}
           seeAllTo="/series"
         />
+        <MovieRow
+          title="Anime"
+          items={(collections?.movies || [])
+            .concat(collections?.series || [])
+            .filter((m) => (m.genres || []).includes('anime'))}
+          loading={loading}
+          seeAllTo="/anime"
+        />
 
         {/* A couple of genre-based rows for depth */}
         {!loading &&

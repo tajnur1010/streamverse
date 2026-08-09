@@ -464,6 +464,155 @@ export const SEED_SERIES = [
   },
 ];
 
+// ── Anime ────────────────────────────────────────────────────────────────
+// Original, fictional anime titles (never real shows). Tagged with the
+// 'anime' category so they surface on the /anime page, plus normal sub-genres
+// so they also appear under Action, Fantasy, etc. Movies are directly
+// downloadable via their royalty-free sample MP4; admins swap in real,
+// licensed sources from the admin panel.
+const RAW_ANIME_MOVIES = [
+  {
+    id: 'an_starlightronin',
+    type: 'movie',
+    title: 'Starlight Ronin',
+    tagline: 'One blade. A thousand fading suns.',
+    description:
+      'A masterless swordsman wanders a floating archipelago of sky-islands, trading his blade for passage as he hunts the comet that erased his village. Hand-drawn spectacle with a quiet, aching heart.',
+    genres: ['anime', 'action', 'adventure', 'fantasy'],
+    year: 2024,
+    runtime: 118,
+    language: 'ja',
+    rating: 8.5,
+    quality: '4K',
+    maturity: 'PG-13',
+    posterUrl: poster('starlightronin'),
+    backdropUrl: backdrop('starlightronin-bd'),
+    trailerUrl: TRAILER,
+    videoUrl: SAMPLE_VIDEOS.sintel,
+    cast: CAST.slice(1, 5),
+    trending: true,
+    featured: true,
+    createdAt: '2025-05-08T10:00:00Z',
+  },
+  {
+    id: 'an_neonhanabi',
+    type: 'movie',
+    title: 'Neon Hanabi',
+    tagline: 'Every firework hides a wish.',
+    description:
+      'On the last festival night before her family leaves the city, a shy teenager and a runaway android chase a single perfect firework across a rain-soaked Tokyo of tomorrow.',
+    genres: ['anime', 'romance', 'scifi', 'drama'],
+    year: 2023,
+    runtime: 102,
+    language: 'ja',
+    rating: 8.2,
+    quality: '4K',
+    maturity: 'PG',
+    posterUrl: poster('neonhanabi'),
+    backdropUrl: backdrop('neonhanabi-bd'),
+    trailerUrl: TRAILER,
+    videoUrl: SAMPLE_VIDEOS.tears,
+    cast: CAST.slice(0, 4),
+    trending: true,
+    featured: false,
+    createdAt: '2025-04-24T10:00:00Z',
+  },
+  {
+    id: 'an_spiritkettle',
+    type: 'movie',
+    title: 'The Spirit Kettle',
+    tagline: 'Some teahouses serve the dead.',
+    description:
+      'A girl inherits a tiny mountain teahouse where forest spirits come to settle old regrets. To keep the doors open, she must learn every guest’s unfinished story before dawn.',
+    genres: ['anime', 'fantasy', 'family', 'drama'],
+    year: 2022,
+    runtime: 96,
+    language: 'ja',
+    rating: 8.0,
+    quality: 'HD',
+    maturity: 'G',
+    posterUrl: poster('spiritkettle'),
+    backdropUrl: backdrop('spiritkettle-bd'),
+    trailerUrl: TRAILER,
+    videoUrl: SAMPLE_VIDEOS.bunny,
+    cast: CAST.slice(2, 6),
+    trending: false,
+    featured: false,
+    createdAt: '2025-03-16T10:00:00Z',
+  },
+];
+
+const RAW_ANIME_SERIES = [
+  {
+    id: 'an_mechawardens',
+    type: 'series',
+    title: 'Mecha Wardens',
+    tagline: 'Pilots grow. Titans remember.',
+    description:
+      'When the sky splits open above a reclaimed Earth, five teenage pilots bond with ancient bio-mechs that carry the memories of the wardens who came before them.',
+    genres: ['anime', 'action', 'scifi'],
+    year: 2024,
+    runtime: 24,
+    language: 'ja',
+    rating: 8.4,
+    quality: '4K',
+    maturity: 'TV-14',
+    posterUrl: poster('mechawardens'),
+    backdropUrl: backdrop('mechawardens-bd'),
+    trailerUrl: TRAILER,
+    cast: CAST.slice(0, 5),
+    trending: true,
+    featured: false,
+    createdAt: '2025-05-03T10:00:00Z',
+    seasons: [
+      {
+        season: 1,
+        episodes: [
+          { id: 'ep_mw_101', episode: 1, title: 'First Sortie', runtime: 24, description: 'A cadet hears her titan speak for the first time.', videoUrl: SAMPLE_VIDEOS.blazes, thumbnailUrl: backdrop('mw101') },
+          { id: 'ep_mw_102', episode: 2, title: 'Inherited Scars', runtime: 24, description: 'The mechs replay a battle none of the pilots fought.', videoUrl: SAMPLE_VIDEOS.escapes, thumbnailUrl: backdrop('mw102') },
+          { id: 'ep_mw_103', episode: 3, title: 'The Ninth Warden', runtime: 24, description: 'A missing pilot leaves a titan without a heart.', videoUrl: SAMPLE_VIDEOS.joyrides, thumbnailUrl: backdrop('mw103') },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'an_slimecafe',
+    type: 'series',
+    title: 'Slime Café Chronicles',
+    tagline: 'Reborn as a chef in another world.',
+    description:
+      'A burnt-out office worker wakes up in a fantasy kingdom as the owner of a cozy café — with a talking slime as sous-chef. A warm, funny slice-of-life isekai about second chances and good soup.',
+    genres: ['anime', 'comedy', 'fantasy', 'family'],
+    year: 2025,
+    runtime: 22,
+    language: 'ja',
+    rating: 7.8,
+    quality: 'HD',
+    maturity: 'TV-PG',
+    posterUrl: poster('slimecafe'),
+    backdropUrl: backdrop('slimecafe-bd'),
+    trailerUrl: TRAILER,
+    cast: CAST.slice(1, 4),
+    trending: true,
+    featured: false,
+    createdAt: '2025-05-09T10:00:00Z',
+    seasons: [
+      {
+        season: 1,
+        episodes: [
+          { id: 'ep_sc_101', episode: 1, title: 'Table for One World', runtime: 22, description: 'The new owner meets a very opinionated slime.', videoUrl: SAMPLE_VIDEOS.fun, thumbnailUrl: backdrop('sc101') },
+          { id: 'ep_sc_102', episode: 2, title: 'The Knight Who Tips', runtime: 22, description: 'A grumpy paladin becomes a regular.', videoUrl: SAMPLE_VIDEOS.meltdowns, thumbnailUrl: backdrop('sc102') },
+        ],
+      },
+    ],
+  },
+];
+
+export const SEED_ANIME = [
+  ...RAW_ANIME_MOVIES.map((m) => ({ downloadUrl: m.videoUrl, ...m })),
+  ...RAW_ANIME_SERIES,
+];
+
 // Demo admin + normal accounts (demo-mode only; passwords are never hashed here
 // because this is a local mock — Supabase handles real auth in production).
 export const SEED_USERS = [
@@ -487,4 +636,4 @@ export const SEED_USERS = [
   },
 ];
 
-export const ALL_SEED_CONTENT = [...SEED_MOVIES, ...SEED_SERIES];
+export const ALL_SEED_CONTENT = [...SEED_MOVIES, ...SEED_SERIES, ...SEED_ANIME];

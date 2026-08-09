@@ -11,6 +11,7 @@ import { PageSpinner } from './components/ui/Spinner.jsx';
 const Home = lazy(() => import('./pages/Home.jsx'));
 const Movies = lazy(() => import('./pages/Movies.jsx'));
 const Series = lazy(() => import('./pages/Series.jsx'));
+const Anime = lazy(() => import('./pages/Anime.jsx'));
 const Genres = lazy(() => import('./pages/Genres.jsx'));
 const Search = lazy(() => import('./pages/Search.jsx'));
 const MovieDetails = lazy(() => import('./pages/MovieDetails.jsx'));
@@ -39,6 +40,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="/movies" element={<Movies />} />
           <Route path="/series" element={<Series />} />
+          <Route path="/anime" element={<Anime />} />
           <Route path="/genres" element={<Genres />} />
           <Route path="/search" element={<Search />} />
           <Route path="/title/:id" element={<MovieDetails />} />

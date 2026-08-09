@@ -11,12 +11,18 @@ import { SearchX } from 'lucide-react';
  * Shared browse experience for Movies / Series / All. URL search params are the
  * source of truth for filters so views are shareable and back-button friendly.
  */
-export default function BrowsePage({ title, subtitle, fixedType, showTypeFilter = false }) {
+export default function BrowsePage({
+  title,
+  subtitle,
+  fixedType,
+  fixedGenre,
+  showTypeFilter = false,
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = {
     type: fixedType || searchParams.get('type') || undefined,
-    genre: searchParams.get('genre') || undefined,
+    genre: fixedGenre || searchParams.get('genre') || undefined,
     year: searchParams.get('year') || undefined,
     language: searchParams.get('language') || undefined,
     minRating: searchParams.get('minRating') || undefined,
@@ -37,7 +43,7 @@ export default function BrowsePage({ title, subtitle, fixedType, showTypeFilter 
       setStatus('error');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, fixedType]);
+  }, [searchParams, fixedType, fixedGenre]);
 
   useEffect(() => {
     load();
@@ -55,6 +61,7 @@ export default function BrowsePage({ title, subtitle, fixedType, showTypeFilter 
   const resetFilters = () => {
     const next = new URLSearchParams();
     if (fixedType) next.set('type', fixedType);
+    if (fixedGenre) next.set('genre', fixedGenre);
     if (filters.sort) next.set('sort', filters.sort);
     setSearchParams(next, { replace: true });
   };
@@ -72,6 +79,7 @@ export default function BrowsePage({ title, subtitle, fixedType, showTypeFilter 
           onChange={patchFilters}
           onReset={resetFilters}
           showType={showTypeFilter}
+          showGenre={!fixedGenre}
         />
       </div>
 

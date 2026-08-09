@@ -4,6 +4,7 @@ export const GENRES = [
   { id: 'action', name: 'Action' },
   { id: 'adventure', name: 'Adventure' },
   { id: 'animation', name: 'Animation' },
+  { id: 'anime', name: 'Anime' },
   { id: 'comedy', name: 'Comedy' },
   { id: 'crime', name: 'Crime' },
   { id: 'documentary', name: 'Documentary' },

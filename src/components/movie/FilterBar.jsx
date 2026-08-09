@@ -16,9 +16,19 @@ const SORTS = [
  * Controlled filter/sort bar. `filters` is a plain object; `onChange(patch)`
  * merges partial updates. `onReset` clears everything.
  */
-export default function FilterBar({ filters, onChange, onReset, showType = false }) {
+export default function FilterBar({
+  filters,
+  onChange,
+  onReset,
+  showType = false,
+  showGenre = true,
+}) {
   const hasActive =
-    filters.genre || filters.year || filters.language || filters.minRating || filters.type;
+    (showGenre && filters.genre) ||
+    filters.year ||
+    filters.language ||
+    filters.minRating ||
+    (showType && filters.type);
 
   const Select = ({ value, onValueChange, children, label }) => (
     <select
@@ -49,14 +59,16 @@ export default function FilterBar({ filters, onChange, onReset, showType = false
         </Select>
       )}
 
-      <Select label="Genre" value={filters.genre} onValueChange={(v) => onChange({ genre: v })}>
-        <option value="">All genres</option>
-        {GENRES.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </Select>
+      {showGenre && (
+        <Select label="Genre" value={filters.genre} onValueChange={(v) => onChange({ genre: v })}>
+          <option value="">All genres</option>
+          {GENRES.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </Select>
+      )}
 
       <Select label="Year" value={filters.year} onValueChange={(v) => onChange({ year: v })}>
         <option value="">Any year</option>

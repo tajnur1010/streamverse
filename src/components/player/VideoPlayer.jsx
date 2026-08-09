@@ -81,6 +81,26 @@ function withAutoplay(embed) {
   return embed;
 }
 
+/** Best-effort landscape lock for phones. No-ops on desktop/iOS where the API
+ *  is missing or rejects — always wrapped so it can never throw. */
+function lockLandscape() {
+  try {
+    if (window.screen?.orientation?.lock) {
+      window.screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function unlockOrientation() {
+  try {
+    window.screen?.orientation?.unlock?.();
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Embedded iframe player for hosted sources (YouTube / Vimeo / Google Drive /
  * MEGA). The iframe is only mounted after the viewer taps play, so on phones we
@@ -89,10 +109,51 @@ function withAutoplay(embed) {
  */
 function EmbedPlayer({ embed, poster, title }) {
   const [started, setStarted] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const wrapperRef = useRef(null);
+
+  // Hosted players (esp. Google Drive) hide or drop their own fullscreen button
+  // on phones, so we drive the browser Fullscreen API on our wrapper instead.
+  // This works on Android/desktop; iOS can't fullscreen a cross-origin iframe,
+  // so the button is a no-op there (nothing else can help for embeds on iOS).
+  const toggleFullscreen = useCallback(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    const active = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!active) {
+      const req = el.requestFullscreen
+        ? el.requestFullscreen()
+        : el.webkitRequestFullscreen
+        ? el.webkitRequestFullscreen()
+        : null;
+      Promise.resolve(req).then(lockLandscape).catch(() => {});
+    } else {
+      unlockOrientation();
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFs = () =>
+      setFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('webkitfullscreenchange', onFs);
+    };
+  }, []);
 
   if (started) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+      <div
+        ref={wrapperRef}
+        className={cx(
+          'relative w-full overflow-hidden bg-black',
+          fullscreen ? 'h-full' : 'aspect-video rounded-xl'
+        )}
+      >
         {/* eslint-disable-next-line jsx-a11y/iframe-has-title */}
         <iframe
           src={withAutoplay(embed)}
@@ -101,6 +162,15 @@ function EmbedPlayer({ embed, poster, title }) {
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
           allowFullScreen
         />
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-black/55 text-white/90 backdrop-blur transition hover:bg-black/75 hover:text-white"
+        >
+          {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+        </button>
       </div>
     );
   }
@@ -253,12 +323,17 @@ function NativeVideoPlayer({
       v?.webkitDisplayingFullscreen;
     if (!active) {
       // Standard + webkit (desktop/Android). iOS Safari can't fullscreen a
-      // <div>, so fall back to the video element's native fullscreen.
-      if (el?.requestFullscreen) el.requestFullscreen().catch(() => {});
-      else if (el?.webkitRequestFullscreen) el.webkitRequestFullscreen();
-      else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      // <div>, so fall back to the video element's native fullscreen (which
+      // rotates to landscape on its own — no orientation lock needed there).
+      if (el?.requestFullscreen) {
+        Promise.resolve(el.requestFullscreen()).then(lockLandscape).catch(() => {});
+      } else if (el?.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+        lockLandscape();
+      } else if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
       else if (v?.webkitRequestFullscreen) v.webkitRequestFullscreen();
     } else {
+      unlockOrientation();
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       else if (v?.webkitExitFullscreen) v.webkitExitFullscreen();

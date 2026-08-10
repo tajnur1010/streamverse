@@ -1,5 +1,7 @@
 // Small presentation helpers. Pure functions, no side effects.
 
+import { isConfiguredEmbed } from './playerConfig.js';
+
 /** 137 -> "2h 17m", 45 -> "45m" */
 export function formatRuntime(minutes) {
   if (!minutes || minutes <= 0) return '—';
@@ -152,6 +154,11 @@ export function openDownload(url, filename = 'video') {
 export function resolveVideoSource(url) {
   if (!url || !url.trim()) return { kind: 'none' };
   const raw = url.trim();
+
+  // ── Admin-configured licensed player base (iframe embed) ──
+  if (isConfiguredEmbed(raw)) {
+    return { kind: 'embed', embed: raw };
+  }
 
   // ── YouTube (watch, youtu.be, embed, shorts) ──
   const yt =

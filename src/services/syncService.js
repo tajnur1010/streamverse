@@ -65,7 +65,10 @@ export async function buildContentFromTmdb(hit) {
     tmdbId: hit.id,
     quality: 'HD',
     maturity: 'PG-13',
-    videoUrl: isMovie ? patch.trailerUrl || '' : '',
+    // Leave videoUrl empty: the Watch page auto-resolves a source at play time
+    // (configured licensed player base by TMDB id, else the official trailer),
+    // so no per-title URL entry is needed. trailerUrl is kept via ...patch.
+    videoUrl: '',
     downloadUrl: '',
     seasons: isMovie ? undefined : [],
     trending: false,

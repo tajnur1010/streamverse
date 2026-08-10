@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import RatingStars from '../components/ui/RatingStars.jsx';
 import { formatRuntime, cx, openDownload, slugifyFilename } from '../utils/format.js';
+import { buildStreamUrl } from '../utils/playerConfig.js';
 import { genreName } from '../utils/constants.js';
 
 /**
@@ -86,7 +87,17 @@ export default function Watch() {
     : -1;
   const nextEpisode = currentIndex >= 0 ? episodes[currentIndex + 1] : null;
 
-  const videoSrc = item?.type === 'series' ? currentEpisode?.videoUrl : item?.videoUrl;
+  // Resolve what to play, in priority order:
+  //   1. an explicit admin-provided URL (per title / per episode)
+  //   2. an auto-generated stream URL from the title's TMDB id (if a licensed
+  //      player base is configured) — so Watch works with no manual entry
+  //   3. the official trailer as an always-available fallback
+  const explicitSrc = item?.type === 'series' ? currentEpisode?.videoUrl : item?.videoUrl;
+  const autoSrc = buildStreamUrl(item, {
+    season: currentEpisode?.season,
+    episode: currentEpisode?.episode,
+  });
+  const videoSrc = explicitSrc || autoSrc || item?.trailerUrl || '';
   // External download link (admin-provided). Series fall back to the episode's own link.
   const downloadTarget =
     item?.type === 'series'

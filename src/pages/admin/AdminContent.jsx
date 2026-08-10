@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Search, Pencil, Trash2, Film, Tv } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, Film, Tv, DownloadCloud, RefreshCw, Loader2 } from 'lucide-react';
 import ContentFormModal from '../../components/admin/ContentFormModal.jsx';
+import BulkImportModal from '../../components/admin/BulkImportModal.jsx';
 import { PageSpinner } from '../../components/ui/Spinner.jsx';
 import ErrorState from '../../components/ui/ErrorState.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -11,6 +12,7 @@ import {
   updateContent,
   deleteContent,
 } from '../../services/catalogService.js';
+import { buildContentFromTmdb, syncLatest } from '../../services/syncService.js';
 import { genreName, CONTENT_TYPES } from '../../utils/constants.js';
 import { formatRating, cx } from '../../utils/format.js';
 
@@ -25,6 +27,8 @@ export default function AdminContent() {
   const [editing, setEditing] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -72,6 +76,46 @@ export default function AdminContent() {
     setModalOpen(true);
   };
 
+  // Bulk import: add one TMDB hit, skipping anything already in the catalog.
+  // Returns 'added' | 'skipped' | 'failed' for the modal's tally.
+  const handleBulkImport = async (hit) => {
+    const norm = (s) => (s || '').trim().toLowerCase();
+    const dup = (items || []).some(
+      (c) =>
+        (c.tmdbId && c.tmdbId === hit.id && c.type === hit.type) ||
+        (c.type === hit.type && norm(c.title) === norm(hit.title) && String(c.year || '') === String(hit.year || ''))
+    );
+    if (dup) return 'skipped';
+    try {
+      const record = await buildContentFromTmdb(hit);
+      const created = await createContent(record);
+      // Keep local list in sync so subsequent hits in the same batch dedupe too.
+      setItems((prev) => (prev ? [created, ...prev] : [created]));
+      return 'added';
+    } catch {
+      return 'failed';
+    }
+  };
+
+  // Sync Now: pull TMDB's latest movies/series and auto-add anything new.
+  const runSyncNow = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const { added, skipped } = await syncLatest({ pagesPerList: 1 });
+      if (added > 0) {
+        toast.success(`Sync complete — ${added} new title${added !== 1 ? 's' : ''} added.`);
+        await load();
+      } else {
+        toast.info(`Already up to date — nothing new (${skipped} checked).`);
+      }
+    } catch {
+      toast.error('Sync failed. Check that TMDB is configured, then try again.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const doDelete = async () => {
     if (!confirmDelete) return;
     setDeleting(true);
@@ -99,12 +143,29 @@ export default function AdminContent() {
             {items ? `${items.length} title${items.length !== 1 ? 's' : ''} in the catalog` : 'Loading…'}
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-surface-950 transition hover:bg-brand-400"
-        >
-          <Plus size={16} /> Add content
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={runSyncNow}
+            disabled={syncing}
+            title="Fetch the latest movies & series from TMDB and add any new ones"
+            className="inline-flex items-center gap-2 rounded-lg border border-surface-600 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-brand-400 hover:text-brand-300 disabled:opacity-60"
+          >
+            {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
+          <button
+            onClick={() => setBulkOpen(true)}
+            className="inline-flex items-center gap-2 rounded-lg border border-surface-600 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-brand-400 hover:text-brand-300"
+          >
+            <DownloadCloud size={16} /> Import from TMDB
+          </button>
+          <button
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-surface-950 transition hover:bg-brand-400"
+          >
+            <Plus size={16} /> Add content
+          </button>
+        </div>
       </div>
 
       {/* Search + filter */}
@@ -231,6 +292,14 @@ export default function AdminContent() {
           setEditing(null);
         }}
         onSave={handleSave}
+      />
+
+      {/* Bulk import from TMDB */}
+      <BulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onImportTitle={handleBulkImport}
+        onDone={load}
       />
 
       {/* Delete confirmation */}

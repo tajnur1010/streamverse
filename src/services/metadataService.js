@@ -44,6 +44,31 @@ export async function searchTitles(query) {
 }
 
 /**
+ * Fetch a whole curated TMDB collection for the admin bulk-import screen.
+ *   type: 'movie' | 'series'
+ *   list: movie -> popular | trending | top_rated | now_playing | upcoming
+ *         series -> popular | trending | top_rated | on_the_air
+ * Returns { results, page, totalPages }.
+ */
+export async function getTmdbList({ type = 'movie', list = 'popular', page = 1 } = {}) {
+  const r = await fetch(
+    `/api/tmdb?action=list&type=${encodeURIComponent(type)}&list=${encodeURIComponent(
+      list
+    )}&page=${page}`
+  );
+  if (!r.ok) {
+    const msg = await safeError(r);
+    throw new Error(msg);
+  }
+  const data = await r.json();
+  return {
+    results: data.results || [],
+    page: data.page || page,
+    totalPages: data.totalPages || 1,
+  };
+}
+
+/**
  * Fetch full details for a TMDB id and return a partial content form payload
  * (only the fields TMDB can provide). Genre names are converted to our ids and
  * unknown languages are dropped so the form's <select> stays valid.

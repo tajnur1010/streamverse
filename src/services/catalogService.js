@@ -14,6 +14,7 @@ function fromRow(row) {
   return {
     id: row.id,
     type: row.type,
+    tmdbId: row.tmdb_id ?? undefined,
     title: row.title,
     tagline: row.tagline,
     description: row.description,

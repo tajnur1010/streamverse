@@ -7,12 +7,45 @@
 //
 //   GET /api/tmdb?action=search&query=inception
 //   GET /api/tmdb?action=details&id=27205&type=movie
+//   GET /api/tmdb?action=list&list=popular&type=movie&page=1
 //
 // Get a free key at https://www.themoviedb.org/settings/api  (v3 auth key).
 // ============================================================================
 
 const TMDB = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
+
+// Which TMDB endpoint backs each friendly list id, per media type. Used by the
+// admin bulk-import screen to pull whole curated collections at once.
+const LISTS = {
+  movie: {
+    popular: 'movie/popular',
+    trending: 'trending/movie/week',
+    top_rated: 'movie/top_rated',
+    now_playing: 'movie/now_playing',
+    upcoming: 'movie/upcoming',
+  },
+  tv: {
+    popular: 'tv/popular',
+    trending: 'trending/tv/week',
+    top_rated: 'tv/top_rated',
+    on_the_air: 'tv/on_the_air',
+  },
+};
+
+// Normalise a raw TMDB list row into the compact shape the admin UI expects.
+function toCard(m, forcedType) {
+  const mediaType = forcedType || (m.media_type === 'tv' ? 'tv' : 'movie');
+  return {
+    id: m.id,
+    type: mediaType === 'tv' ? 'series' : 'movie',
+    title: m.title || m.name || '',
+    year: (m.release_date || m.first_air_date || '').slice(0, 4),
+    poster: m.poster_path ? `${IMG}/w200${m.poster_path}` : '',
+    overview: m.overview || '',
+    rating: m.vote_average ? Math.round(m.vote_average * 10) / 10 : undefined,
+  };
+}
 
 export default async function handler(req, res) {
   const key = process.env.TMDB_API_KEY;
@@ -23,9 +56,38 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { action = 'search', query = '', id = '', type = 'movie' } = req.query;
+  const { action = 'search', query = '', id = '', type = 'movie', list = 'popular', page = '1' } =
+    req.query;
 
   try {
+    // ── List: pull a whole curated collection (popular, trending, …) ─────────
+    if (action === 'list') {
+      const mediaType = type === 'series' ? 'tv' : 'movie';
+      const path = LISTS[mediaType]?.[list];
+      if (!path) {
+        res.status(400).json({ error: 'Unknown list.' });
+        return;
+      }
+      const safePage = Math.min(Math.max(parseInt(page, 10) || 1, 1), 500);
+      const r = await fetch(
+        `${TMDB}/${path}?api_key=${key}&include_adult=false&page=${safePage}`
+      );
+      if (!r.ok) {
+        res.status(502).json({ error: 'Could not reach TMDB.' });
+        return;
+      }
+      const data = await r.json();
+      const results = (data.results || [])
+        .filter((m) => !!(m.title || m.name))
+        .map((m) => toCard(m, mediaType));
+      res.status(200).json({
+        results,
+        page: data.page || safePage,
+        totalPages: Math.min(data.total_pages || 1, 500),
+      });
+      return;
+    }
+
     // ── Search: return a short list of matches to choose from ────────────────
     if (action === 'search') {
       if (!query.trim()) {

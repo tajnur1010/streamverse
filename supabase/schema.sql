@@ -67,6 +67,7 @@ $$;
 create table if not exists public.content (
   id           text primary key,
   type         text not null check (type in ('movie','series')),
+  tmdb_id      bigint,                 -- TMDB id for auto-import dedupe & auto-player
   title        text not null,
   tagline      text,
   description  text,
@@ -89,12 +90,14 @@ create table if not exists public.content (
   created_at   timestamptz not null default now()
 );
 
--- Safe migration for projects created before download_url was added.
+-- Safe migrations for projects created before a column was added.
 alter table public.content add column if not exists download_url text;
+alter table public.content add column if not exists tmdb_id bigint;
 
 create index if not exists content_type_idx on public.content(type);
 create index if not exists content_genres_idx on public.content using gin(genres);
 create index if not exists content_title_idx on public.content using gin (to_tsvector('simple', title));
+create index if not exists content_tmdb_idx on public.content(tmdb_id);
 
 -- ── FAVORITES / WATCHLIST ────────────────────────────────────────────────────
 create table if not exists public.favorites (

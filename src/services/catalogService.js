@@ -42,6 +42,7 @@ function toRow(m) {
   return {
     id: m.id,
     type: m.type,
+    tmdb_id: m.tmdbId ?? null,
     title: m.title,
     tagline: m.tagline,
     description: m.description,

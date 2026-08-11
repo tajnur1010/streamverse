@@ -11,6 +11,7 @@
 
 import { getCatalog, createContent } from './catalogService.js';
 import { getTmdbList, getTitleDetails } from './metadataService.js';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
 
 // Which TMDB lists count as "new releases" for the automatic sync.
 const LATEST_SOURCES = [
@@ -19,6 +20,8 @@ const LATEST_SOURCES = [
 ];
 
 const LAST_SYNC_KEY = 'movyza:last_sync';
+const LAST_ADDED_KEY = 'movyza:last_added';
+const TOTAL_ADDED_KEY = 'movyza:total_added';
 export const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 // ── Duplicate detection ─────────────────────────────────────────────────────
@@ -84,15 +87,86 @@ export function getLastSync() {
     return 0;
   }
 }
-function markSynced() {
+export function isSyncDue() {
+  return Date.now() - getLastSync() > SYNC_INTERVAL_MS;
+}
+
+/**
+ * Persist the outcome of a sync run. Always updates localStorage (drives the
+ * 6-hour throttle + demo-mode display); when Supabase is configured it also
+ * upserts the shared `sync_state` row so the figure matches server-cron runs.
+ * A logged-in admin satisfies the sync_state RLS write policy.
+ */
+export async function recordSyncState(added = 0) {
+  const now = Date.now();
   try {
-    localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+    localStorage.setItem(LAST_SYNC_KEY, String(now));
+    localStorage.setItem(LAST_ADDED_KEY, String(added));
+    const prevTotal = Number(localStorage.getItem(TOTAL_ADDED_KEY)) || 0;
+    localStorage.setItem(TOTAL_ADDED_KEY, String(prevTotal + added));
+  } catch {
+    /* ignore storage errors */
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data: prev } = await supabase
+        .from('sync_state')
+        .select('total_added')
+        .eq('id', 1)
+        .maybeSingle();
+      const total = (prev?.total_added || 0) + added;
+      await supabase.from('sync_state').upsert(
+        {
+          id: 1,
+          last_run: new Date(now).toISOString(),
+          last_added: added,
+          total_added: total,
+          updated_at: new Date(now).toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+    } catch {
+      /* a failed state write must not break the sync itself */
+    }
+  }
+}
+
+/**
+ * Read the latest sync status for the admin panel.
+ * Returns { lastRun: number|null (ms epoch), lastAdded, totalAdded }.
+ * Prefers the shared Supabase row (so server-cron runs are reflected), and
+ * falls back to localStorage in demo mode / on error.
+ */
+export async function getSyncStatus() {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data } = await supabase
+        .from('sync_state')
+        .select('last_run, last_added, total_added')
+        .eq('id', 1)
+        .maybeSingle();
+      if (data) {
+        return {
+          lastRun: data.last_run ? new Date(data.last_run).getTime() : null,
+          lastAdded: data.last_added || 0,
+          totalAdded: data.total_added || 0,
+        };
+      }
+    } catch {
+      /* fall through to localStorage */
+    }
+  }
+  const lastRun = getLastSync();
+  let lastAdded = 0;
+  let totalAdded = 0;
+  try {
+    lastAdded = Number(localStorage.getItem(LAST_ADDED_KEY)) || 0;
+    totalAdded = Number(localStorage.getItem(TOTAL_ADDED_KEY)) || 0;
   } catch {
     /* ignore */
   }
-}
-export function isSyncDue() {
-  return Date.now() - getLastSync() > SYNC_INTERVAL_MS;
+  return { lastRun: lastRun || null, lastAdded, totalAdded };
 }
 
 // ── The sync itself ──────────────────────────────────────────────────────────
@@ -139,7 +213,7 @@ export async function syncLatest({ pagesPerList = 1, onProgress } = {}) {
     }
   }
   onProgress?.({ done: fresh.length, total: fresh.length, label: '' });
-  markSynced();
+  await recordSyncState(added);
 
   return { scanned: candidates.length, added, failed, skipped: candidates.length - fresh.length };
 }

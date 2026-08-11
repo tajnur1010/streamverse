@@ -99,6 +99,20 @@ create index if not exists content_genres_idx on public.content using gin(genres
 create index if not exists content_title_idx on public.content using gin (to_tsvector('simple', title));
 create index if not exists content_tmdb_idx on public.content(tmdb_id);
 
+-- ── SYNC STATE (single row) ──────────────────────────────────────────────────
+-- Records the automatic TMDB auto-sync bookkeeping so the admin panel can show
+-- "last sync time" and "movies added". Written by the server cron (via the
+-- service_role key, which bypasses RLS) and by a logged-in admin's manual
+-- "Sync now". Readable by everyone so the admin UI can display it.
+create table if not exists public.sync_state (
+  id          smallint primary key default 1,
+  last_run    timestamptz,
+  last_added  int not null default 0,
+  total_added int not null default 0,
+  updated_at  timestamptz not null default now(),
+  constraint sync_state_singleton check (id = 1)
+);
+
 -- ── FAVORITES / WATCHLIST ────────────────────────────────────────────────────
 create table if not exists public.favorites (
   user_id     uuid not null references auth.users(id) on delete cascade,
@@ -123,6 +137,7 @@ create table if not exists public.watch_history (
 -- ============================================================================
 alter table public.profiles      enable row level security;
 alter table public.content       enable row level security;
+alter table public.sync_state    enable row level security;
 alter table public.favorites     enable row level security;
 alter table public.watch_history enable row level security;
 
@@ -140,6 +155,13 @@ drop policy if exists "content read"  on public.content;
 drop policy if exists "content admin" on public.content;
 create policy "content read"  on public.content for select using (true);
 create policy "content admin" on public.content for all using (public.is_admin()) with check (public.is_admin());
+
+-- sync_state: readable by everyone (admin UI shows last sync); writable by
+-- admins. The server cron writes with the service_role key, which bypasses RLS.
+drop policy if exists "sync_state read"  on public.sync_state;
+drop policy if exists "sync_state admin" on public.sync_state;
+create policy "sync_state read"  on public.sync_state for select using (true);
+create policy "sync_state admin" on public.sync_state for all using (public.is_admin()) with check (public.is_admin());
 
 -- favorites: each user manages only their own rows.
 drop policy if exists "favorites own" on public.favorites;

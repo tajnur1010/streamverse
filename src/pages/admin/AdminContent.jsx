@@ -12,9 +12,21 @@ import {
   updateContent,
   deleteContent,
 } from '../../services/catalogService.js';
-import { buildContentFromTmdb, syncLatest } from '../../services/syncService.js';
+import { buildContentFromTmdb, syncLatest, getSyncStatus } from '../../services/syncService.js';
 import { genreName, CONTENT_TYPES } from '../../utils/constants.js';
 import { formatRating, cx } from '../../utils/format.js';
+
+/** Short, human "time ago" for the last-sync caption (e.g. "3h ago"). */
+function timeAgo(ts) {
+  if (!ts) return 'never';
+  const diff = Date.now() - ts;
+  if (diff < 60_000) return 'just now';
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
 
 /** Admin content manager: search, filter, add / edit / delete catalog items. */
 export default function AdminContent() {
@@ -29,6 +41,7 @@ export default function AdminContent() {
   const [deleting, setDeleting] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,9 +53,19 @@ export default function AdminContent() {
     }
   }, []);
 
+  // Last-sync time + count for the caption under the header (DB or localStorage).
+  const refreshSyncStatus = useCallback(async () => {
+    try {
+      setSyncStatus(await getSyncStatus());
+    } catch {
+      /* non-critical — the caption just stays hidden */
+    }
+  }, []);
+
   useEffect(() => {
     load();
-  }, [load]);
+    refreshSyncStatus();
+  }, [load, refreshSyncStatus]);
 
   const q = query.trim().toLowerCase();
   const filtered = (items || []).filter((c) => {
@@ -113,6 +136,7 @@ export default function AdminContent() {
       toast.error('Sync failed. Check that TMDB is configured, then try again.');
     } finally {
       setSyncing(false);
+      refreshSyncStatus();
     }
   };
 
@@ -142,6 +166,11 @@ export default function AdminContent() {
           <p className="text-xs text-slate-400">
             {items ? `${items.length} title${items.length !== 1 ? 's' : ''} in the catalog` : 'Loading…'}
           </p>
+          {syncStatus?.lastRun && (
+            <p className="mt-0.5 text-xs text-slate-500">
+              Last sync: {timeAgo(syncStatus.lastRun)} · {syncStatus.lastAdded} added
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button

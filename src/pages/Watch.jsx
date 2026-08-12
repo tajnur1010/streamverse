@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Plus, Check, List, ChevronRight, Download } from 'lucide-react';
+import { ArrowLeft, Plus, Check, List, ChevronRight, Download, Loader2 } from 'lucide-react';
 import { getById } from '../services/catalogService.js';
 import { getProgress, saveProgress } from '../services/historyService.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -12,7 +12,8 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import RatingStars from '../components/ui/RatingStars.jsx';
 import { formatRuntime, cx, openDownload, slugifyFilename } from '../utils/format.js';
-import { buildStreamUrl } from '../utils/playerConfig.js';
+import { buildStreamUrl, getMuxPlaybackId } from '../utils/playerConfig.js';
+import { resolveMuxSource } from '../services/playerService.js';
 import { genreName } from '../utils/constants.js';
 
 /**
@@ -97,7 +98,39 @@ export default function Watch() {
     season: currentEpisode?.season,
     episode: currentEpisode?.episode,
   });
-  const videoSrc = explicitSrc || autoSrc || item?.trailerUrl || '';
+  const rawSrc = explicitSrc || autoSrc || item?.trailerUrl || '';
+
+  // If the chosen source is a Mux reference ("mux:<id>" or a stream.mux.com
+  // link), exchange it for a short-lived SIGNED HLS url minted server-side by
+  // /api/player (the Mux signing key never reaches the browser). Every other
+  // source — YouTube, Drive, MP4, HLS, the trailer — passes through untouched.
+  const muxId = getMuxPlaybackId(rawSrc);
+  const [muxSrc, setMuxSrc] = useState('');
+  const [muxState, setMuxState] = useState('idle'); // idle | resolving | ready | failed
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!muxId) {
+      setMuxSrc('');
+      setMuxState('idle');
+      return undefined;
+    }
+    setMuxState('resolving');
+    setMuxSrc('');
+    resolveMuxSource(muxId).then((resolved) => {
+      if (cancelled) return;
+      setMuxSrc(resolved);
+      setMuxState(resolved ? 'ready' : 'failed');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [muxId]);
+
+  // While a Mux ref is still being signed, show a loader (not the "no source"
+  // box). Non-Mux titles never enter this state.
+  const resolvingMux = Boolean(muxId) && muxState !== 'ready' && muxState !== 'failed';
+  const videoSrc = muxId ? muxSrc : rawSrc;
   // External download link (admin-provided). Series fall back to the episode's own link.
   const downloadTarget =
     item?.type === 'series'
@@ -175,7 +208,11 @@ export default function Watch() {
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           {/* Player + info */}
           <div>
-            {videoSrc ? (
+            {resolvingMux ? (
+              <div className="flex aspect-video items-center justify-center rounded-xl border border-surface-700 bg-surface-800">
+                <Loader2 size={48} className="animate-spin text-brand-400" />
+              </div>
+            ) : videoSrc ? (
               <VideoPlayer
                 key={currentEpisode?.id || item.id}
                 src={videoSrc}

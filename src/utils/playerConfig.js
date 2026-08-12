@@ -66,3 +66,21 @@ export function isConfiguredEmbed(url) {
     .filter(Boolean)
     .some((t) => url.startsWith(staticPrefix(t)));
 }
+
+/**
+ * Detect a Mux reference and return its playback id, else ''. Admins store a
+ * Mux-hosted title as one of these in the normal "Video URL" field:
+ *   mux:AbCd1234...              (shorthand — recommended)
+ *   https://stream.mux.com/AbCd1234....m3u8
+ * The Watch page then exchanges the id for a short-lived SIGNED HLS url via the
+ * server-side /api/player endpoint (the signing key never touches the browser).
+ */
+export function getMuxPlaybackId(url) {
+  if (!url) return '';
+  const raw = String(url).trim();
+  const short = raw.match(/^mux:([A-Za-z0-9]+)$/i);
+  if (short) return short[1];
+  const full = raw.match(/stream\.mux\.com\/([A-Za-z0-9]+)(?:\.m3u8)?/i);
+  if (full) return full[1];
+  return '';
+}
